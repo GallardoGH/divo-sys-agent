@@ -637,10 +637,18 @@ class Engine:
         s = self.settings.snapshot()["nightlight"]
         b = max(1, min(100, int(s["brightness"] * bright_scale / 100)))
         if s["style"] == "effect":
-            self.cmds.append(protocol.effect_packet(max(0, min(len(protocol.EFFECTS) - 1, int(s["kind"], 0)))))
+            try:  # settings keep ints, but a hand-edited "0x0"/" 3 " string must not kill the tick
+                kind = int(str(s.get("kind", 0)).strip() or 0, 0) if isinstance(s.get("kind"), str) else int(s.get("kind", 0))
+            except (TypeError, ValueError):
+                kind = 0
+            self.cmds.append(protocol.effect_packet(max(0, min(len(protocol.EFFECTS) - 1, kind))))
         else:
+            try:
+                kind = int(str(s.get("kind", 0)).strip() or 0, 0) if isinstance(s.get("kind"), str) else int(s.get("kind", 0))
+            except (TypeError, ValueError):
+                kind = 0
             self.cmds.append(protocol.light_packet(_rgb(s.get("color"), (255, 154, 60)), b,
-                                                   max(0, min(4, int(s.get("kind", 0)))), True))
+                                                   max(0, min(4, kind)), True))
         self.cv.notify_all()
 
     def _nightlight_tick(self, now_dt, now):

@@ -23,7 +23,7 @@ def _taskbar_identity():
 
     Without it a pywebview window can group with unrelated Python windows. We deliberately do NOT
     pass an icon to webview.start: pywebview feeds it through System.Drawing.Icon, which throws on
-    our generated .ico files and kills the window thread. When the panel runs from divo-sys.exe
+    our generated .ico files and kills the window thread. When the panel runs from divo-sys-agent.exe
     (the normal case) the window inherits the exe's own stamped icon, which is what we want."""
     try:
         import ctypes

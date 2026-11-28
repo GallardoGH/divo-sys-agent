@@ -388,6 +388,17 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
             <label class="switch"><input type="checkbox" role="switch" data-set="night.enabled" aria-label="Night mode"><span></span></label></div>
           <div class="row"><label class="field">From<input type="time" data-set="night.start"></label><label class="field">Until<input type="time" data-set="night.end"></label>
             <label class="field">Brightness<input type="number" min="0" max="100" data-set="night.brightness" style="width:90px"></label></div></div>
+        <div class="card stack"><h3>Night light</h3>
+          <div class="setting" style="border:0;padding:0"><div class="what"><b>Warm desk light</b><small>The speaker becomes a dim lamp inside the window (or always). Faces pause while it is on; it fades in when it starts.</small></div>
+            <label class="switch"><input type="checkbox" role="switch" data-set="nightlight.enabled" aria-label="Night light"><span></span></label></div>
+          <div class="row"><label class="field">When<select data-set="nightlight.mode"><option value="window">On a schedule</option><option value="always">Always</option></select></label>
+            <label class="field">Style<select data-set="nightlight.style" id="nlStyle"><option value="light">Fixed color</option><option value="effect">Effect</option></select></label>
+            <label class="field">Type<select data-set="nightlight.kind" data-num="1" id="nlKind"></select></label>
+            <label class="field" id="nlColorWrap">Color<input type="text" data-set="nightlight.color" style="width:110px" placeholder="#FF9A3C"></label></div>
+          <div class="row"><label class="field">From<input type="time" data-set="nightlight.start"></label><label class="field">Until<input type="time" data-set="nightlight.end"></label>
+            <label class="field">Brightness<input type="number" min="1" max="100" data-set="nightlight.brightness" style="width:90px"></label>
+            <label class="field">Fade min<input type="number" min="0" max="30" data-set="nightlight.fade_min" style="width:90px"></label></div>
+          <p class="muted" style="font-size:12px;margin:0">Saves radio: 0 Bluetooth traffic while it is on. CLI too: <code>divo nightlight on|off|enable|disable</code>.</p></div>
         <div class="card stack"><h3>Go to sleep when idle</h3>
           <p class="muted" style="font-size:13px;margin:0">If a face the agent set stays untouched this long, the sleeping face appears. Your own clock, light and timers are never interrupted. 0 turns it off.</p>
           <label class="field">Minutes<input type="number" min="0" max="240" data-set="idle_sleep_minutes" style="width:110px"></label></div>
@@ -519,17 +530,29 @@ function renderSettings() {
     if (v === undefined || document.activeElement === i) return;
     if (i.type === 'checkbox') i.checked = !!v; else i.value = v;
   });
+  renderNlKind();
   $$('[data-tool]').forEach((i) => (i.checked = !!SETTINGS.agent.tools[i.dataset.tool]));
   $$('[data-mood]').forEach((i) => (i.checked = !!SETTINGS.agent.moods[i.dataset.mood]));
   $$('[data-glyph]').forEach((i) => (i.checked = SETTINGS.scene.tool_pictures[i.dataset.glyph] !== false));
   $('#agentSwitch').checked = SETTINGS.agent.enabled;
   renderReminders(); renderRotation(); renderMonitors();
 }
+/* the Night light card: the Type select depends on Style (light types vs effects) */
+function renderNlKind() {
+  if (!SETTINGS || !META || !$('#nlKind')) return;
+  const nl = SETTINGS.nightlight;
+  const list = nl.style === 'effect' ? META.effects : META.light_types;
+  $('#nlKind').replaceChildren(...list.map((n, i) => el('option', { value: i }, n)));
+  $('#nlKind').value = String(Math.max(0, Math.min(nl.kind | 0, list.length - 1)));
+  $('#nlColorWrap').hidden = nl.style === 'effect';
+}
+
 document.addEventListener('change', (e) => {
   const i = e.target; if (!i.dataset) return;
   if (i.dataset.set) {
-    let v = i.type === 'checkbox' ? i.checked : i.type === 'number' ? Number(i.value) : i.value;
-    if (i.type === 'number' && !Number.isFinite(v)) return;
+    const numeric = i.type === 'number' || i.dataset.num;
+    let v = i.type === 'checkbox' ? i.checked : numeric ? Number(i.value) : i.value;
+    if (numeric && !Number.isFinite(v)) return;
     saveSettings(patchFor(i.dataset.set, v));
   } else if (i.dataset.tool) saveSettings({ agent: { tools: { [i.dataset.tool]: i.checked } } });
   else if (i.dataset.mood) saveSettings({ agent: { moods: { [i.dataset.mood]: i.checked } } });

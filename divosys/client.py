@@ -52,21 +52,25 @@ def send(req, source="mcp", token=None):
     """Returns the daemon's reply. Raises ConnectionError if it can't be reached or started.
     Pass `token` for sources the panel guards, like "gui"."""
     if not ensure_daemon():
-        raise ConnectionError("could not start the divo-sys daemon")
+        raise ConnectionError(f"could not start the {launch.APP_NAME} daemon")
     return _request("POST", "/api/cmd", {"req": req, "source": source}, token=token)
 
 
 def get(path):
     if not ensure_daemon():
-        raise ConnectionError("could not start the divo-sys daemon")
+        raise ConnectionError(f"could not start the {launch.APP_NAME} daemon")
     return _request("GET", path)
 
 
 def admin_token():
-    try:
-        return (DATA_DIR / ".token").read_text(encoding="utf-8").strip()
-    except OSError:
-        return None
+    """The token of the running daemon. During the rename transition the old daemon (data folder
+    %LOCALAPPDATA%\\divo-sys) may still own the port, so fall back to the legacy location."""
+    for folder in (DATA_DIR, launch.legacy_app_data_dir()):
+        try:
+            return (folder / ".token").read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+    return None
 
 
 def stop_daemon():

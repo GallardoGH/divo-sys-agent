@@ -112,7 +112,7 @@ class SetupHooks(unittest.TestCase):
     def test_hook_command_is_quoted_for_paths_with_spaces(self):
         cmd = setup_cmd.hook_command()
         self.assertTrue(cmd.startswith('"') and cmd.endswith(" hook"))
-        self.assertTrue('divo.py"' in cmd or 'divo-sys.exe"' in cmd, cmd)
+        self.assertTrue('divo.py"' in cmd or 'divo-sys.exe"' in cmd or 'divo-sys-agent.exe"' in cmd, cmd)
 
     def test_invalid_settings_file_is_never_overwritten(self):
         path = Path(tempfile.mkdtemp()) / "settings.json"

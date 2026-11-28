@@ -56,8 +56,8 @@ class RewriteShebang(unittest.TestCase):
 
 class DoubleClick(unittest.TestCase):
     def run_interactive(self, *, installed, running_from_install, accept=True, setup_code=0):
-        installed_exe = Path("C:/Profiles/u/divo-sys/divo-sys.exe")
-        here = installed_exe if running_from_install else Path("C:/Downloads/divo-sys-setup.exe")
+        installed_exe = Path("C:/Profiles/u/divo-sys-agent/divo-sys-agent.exe")
+        here = installed_exe if running_from_install else Path("C:/Downloads/divo-sys-agent-setup.exe")
         asked, shown, panel, ran = [], [], [], []
 
         def fake_setup(say=print, **kw):
@@ -79,7 +79,7 @@ class DoubleClick(unittest.TestCase):
     def test_a_fresh_setup_file_asks_then_installs_then_opens_the_panel(self):
         code, asked, shown, panel, ran = self.run_interactive(installed=False, running_from_install=False)
         self.assertEqual(code, 0)
-        self.assertTrue(asked[0].startswith("Install divo-sys"))
+        self.assertTrue(asked[0].startswith("Install divo-sys-agent"))
         self.assertIn("starts with Windows", asked[0])
         self.assertEqual((ran, panel), ([True], [True]))
         self.assertIn("installed", shown[0])
@@ -90,7 +90,7 @@ class DoubleClick(unittest.TestCase):
 
     def test_a_newer_setup_file_offers_an_update(self):
         _, asked, _, _, ran = self.run_interactive(installed=True, running_from_install=False)
-        self.assertTrue(asked[0].startswith("Update divo-sys"))
+        self.assertTrue(asked[0].startswith("Update divo-sys-agent"))
         self.assertEqual(ran, [True])
 
     def test_a_failed_setup_is_reported_and_the_panel_is_not_opened(self):
@@ -124,13 +124,13 @@ class RealInstaller(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.work = Path(tempfile.mkdtemp(prefix="divo-installer-test-"))
-        cls.exe = appinstall.build_installer(cls.work / "divo-sys-setup.exe")
+        cls.exe = appinstall.build_installer(cls.work / "divo-sys-agent-setup.exe")
 
     def test_it_names_itself_as_the_setup_file(self):
         out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
                               f"$v=(Get-Item '{self.exe}').VersionInfo; $v.FileDescription; $v.OriginalFilename"],
                              capture_output=True, text=True, timeout=60).stdout.splitlines()
-        self.assertEqual([x.strip() for x in out], ["divo-sys", "divo-sys-setup.exe"])
+        self.assertEqual([x.strip() for x in out], ["divo-sys-agent", "divo-sys-agent-setup.exe"])
 
     def test_it_asks_windows_to_find_python_instead_of_hard_coding_a_path(self):
         stub, program = appinstall.split_app(self.exe)
@@ -169,7 +169,7 @@ class RealInstaller(unittest.TestCase):
 
     def test_installing_it_pins_the_python_and_keeps_everything_else(self):
         python = Path(sys.executable).with_name("pythonw.exe")
-        installed = appinstall.rewrite_shebang(self.exe, self.work / "installed" / "divo-sys.exe", python)
+        installed = appinstall.rewrite_shebang(self.exe, self.work / "installed" / "divo-sys-agent.exe", python)
         self.assertNotEqual(installed.read_bytes(), self.exe.read_bytes())
         self.assertEqual(appinstall.split_app(installed)[0], appinstall.split_app(self.exe)[0])  # same stamped stub
         from divosys import __version__
@@ -182,7 +182,7 @@ class RealInstaller(unittest.TestCase):
         target = self.work / "cmd-out"
         with contextlib.redirect_stdout(out):
             self.assertEqual(cli.main(["build-installer", "--out", str(target)]), 0)
-        self.assertTrue((target / "divo-sys-setup.exe").is_file())
+        self.assertTrue((target / "divo-sys-agent-setup.exe").is_file())
         self.assertIn("Python 3.9+", out.getvalue())
 
 

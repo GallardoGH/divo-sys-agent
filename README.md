@@ -156,7 +156,8 @@ Our changes on top of upstream:
 - **OpenClaw identity (26-11)**: the permission block is `settings["agent"]` (old `"claude"` files migrate on load), the API path is `/api/agent` (`/api/claude` kept as alias), and every panel string says "el agente" / "the agent" — the integration target is OpenClaw; Claude Code remains only as the shape of the hook payloads and the optional `setup --hooks` path.
 - **Panel in its own window (26-11)**: `divo.py gui` opens a native WebView2 window (`divosys/panel.py`, pywebview when present) instead of a browser tab; falls back to Edge/Chrome `--app` and finally to the default browser. The desktop icon points at `gui`, so it behaves like a normal app window with its own taskbar entry.
 - Tests in `test_live.py`/`test_app.py`/`test_shortcut.py` updated to assert OUR design invariants (pupil colours, mouth bands, icon pixels) instead of the brand ones.
-- After editing Python sources, rebuild the app exe (`python divo.py install`) and restart the daemon â€” the running `divo-sys.exe` embeds a copy of the code.
+- After editing Python sources, rebuild the app exe (`python divo.py install`) and restart the daemon â€” the running `divo-sys-agent.exe` embeds a copy of the code.
+- **Renamed fork (28-11)**: the app exe, data folder, startup entry and shortcut names are `divo-sys-agent` (upstream called it `divo-sys`). Installing over an old copy migrates the settings from `%LOCALAPPDATA%\divo-sys` once and retires the old program and startup entry.
 
 ## How it works
 
@@ -169,7 +170,7 @@ Our changes on top of upstream:
 | `divosys/server.py` | Localhost HTTP: the panel and its JSON API |
 | `divosys/hook.py`, `mcp_server.py` | The Claude Code hook script and the stdio MCP server |
 | `divosys/monitors.py` | Site checks, GitHub Actions watcher, weather, latency probe |
-| `divosys/appinstall.py`, `launch.py` | Builds and installs `divo-sys.exe` (the program in one file, with its own name and icon) |
+| `divosys/appinstall.py`, `launch.py` | Builds and installs `divo-sys-agent.exe` (the program in one file, with its own name and icon) |
 | `divosys/setup_cmd.py`, `discover.py`, `cli.py` | One-step install, speaker discovery, the command line |
 
 The speaker drops its Bluetooth link if flooded, so only the newest picture is ever sent: requests are coalesced into

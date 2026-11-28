@@ -1,4 +1,4 @@
-"""divo-sys command line. Run `python divo.py` for the list of commands (the code lives in divosys/cli.py)."""
+"""divo-sys-agent command line. Run `python divo.py` for the list of commands (the code lives in divosys/cli.py)."""
 import sys
 
 from divosys.cli import main

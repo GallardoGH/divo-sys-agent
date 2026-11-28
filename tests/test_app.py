@@ -44,7 +44,7 @@ def parse_block(data, offset=0):
 
 
 class VersionResource(unittest.TestCase):
-    STRINGS = {"CompanyName": "divo-sys", "FileDescription": "divo-sys", "ProductName": "divo-sys",
+    STRINGS = {"CompanyName": "divo-sys-agent", "FileDescription": "divo-sys-agent", "ProductName": "divo-sys-agent",
                "FileVersion": "0.2.0", "LegalCopyright": "MIT License"}
 
     def test_structure_is_consistent(self):
@@ -85,8 +85,9 @@ class VersionResource(unittest.TestCase):
 class Where(unittest.TestCase):
     def test_paths_follow_local_app_data(self):
         with mock.patch.dict(os.environ, {"LOCALAPPDATA": "C:/Profiles/someone/AppData/Local"}):
-            self.assertEqual(launch.install_exe(), Path("C:/Profiles/someone/AppData/Local/Programs/divo-sys/divo-sys.exe"))
-            self.assertEqual(launch.app_data_dir(), Path("C:/Profiles/someone/AppData/Local/divo-sys"))
+            self.assertEqual(launch.install_exe(), Path("C:/Profiles/someone/AppData/Local/Programs/divo-sys-agent/divo-sys-agent.exe"))
+            self.assertEqual(launch.app_data_dir(), Path("C:/Profiles/someone/AppData/Local/divo-sys-agent"))
+            self.assertEqual(launch.legacy_app_data_dir(), Path("C:/Profiles/someone/AppData/Local/divo-sys"))
 
     def test_service_and_tool_commands(self):
         with mock.patch.object(launch, "installed", return_value=False):
@@ -94,10 +95,10 @@ class Where(unittest.TestCase):
             self.assertEqual(service[-1], "daemon")
             self.assertTrue(service[-2].endswith(("divo.py", ".exe")))
         with mock.patch.object(launch, "installed", return_value=True), \
-                mock.patch.object(launch, "install_exe", return_value=Path("C:/A B/divo-sys.exe")):
-            self.assertEqual(launch.service_command(), [str(Path("C:/A B/divo-sys.exe")), "daemon"])
+                mock.patch.object(launch, "install_exe", return_value=Path("C:/A B/divo-sys-agent.exe")):
+            self.assertEqual(launch.service_command(), [str(Path("C:/A B/divo-sys-agent.exe")), "daemon"])
             tool = launch.tool_command()
-            self.assertEqual(tool[1], str(Path("C:/A B/divo-sys.exe")))
+            self.assertEqual(tool[1], str(Path("C:/A B/divo-sys-agent.exe")))
             self.assertEqual(Path(tool[0]).name.lower(), "python.exe" if os.name == "nt" else Path(tool[0]).name.lower())
             self.assertTrue(launch.quote(launch.service_command()).startswith('"'))
 
@@ -106,16 +107,16 @@ class Where(unittest.TestCase):
         self.assertIsNone(launch.archive_path())
 
     def test_hooks_recognise_the_app_form(self):
-        for cmd in ('"C:/Python/python.exe" "C:/Profiles/u/AppData/Local/Programs/divo-sys/divo-sys.exe" hook',
-                    'python /x/divo-sys.exe hook', '"C:/Py/python.exe" "D:/a b/divo.py" hook'):
+        for cmd in ('"C:/Python/python.exe" "C:/Profiles/u/AppData/Local/Programs/divo-sys-agent/divo-sys-agent.exe" hook',
+                    'python /x/divo-sys-agent.exe hook', 'python /x/divo-sys.exe hook', '"C:/Py/python.exe" "D:/a b/divo.py" hook'):
             self.assertTrue(setup_cmd._is_ours({"hooks": [{"command": cmd}]}), cmd)
         self.assertFalse(setup_cmd._is_ours({"hooks": [{"command": 'python "C:/other/tool.exe" hook'}]}))
 
     def test_hook_and_mcp_commands_use_the_entry(self):
         with mock.patch.object(launch, "installed", return_value=True), \
-                mock.patch.object(launch, "install_exe", return_value=Path("C:/A B/divo-sys.exe")):
-            self.assertTrue(setup_cmd.hook_command().endswith('divo-sys.exe" hook'))
-            self.assertEqual(setup_cmd.mcp_args()[1:], [str(Path("C:/A B/divo-sys.exe")), "mcp"])
+                mock.patch.object(launch, "install_exe", return_value=Path("C:/A B/divo-sys-agent.exe")):
+            self.assertTrue(setup_cmd.hook_command().endswith('divo-sys-agent.exe" hook'))
+            self.assertEqual(setup_cmd.mcp_args()[1:], [str(Path("C:/A B/divo-sys-agent.exe")), "mcp"])
 
 
 class DataFolder(unittest.TestCase):
@@ -149,9 +150,9 @@ class MigrateSettings(unittest.TestCase):
         self.checkout, self.appdata = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
         (self.checkout / "data").mkdir()
         self.old = self.checkout / "data" / "settings.json"
-        self.new = self.appdata / "divo-sys" / "settings.json"
+        self.new = self.appdata / "divo-sys-agent" / "settings.json"
         self.patches = [mock.patch.object(launch, "CHECKOUT", self.checkout),
-                        mock.patch.object(launch, "app_data_dir", return_value=self.appdata / "divo-sys")]
+                        mock.patch.object(launch, "app_data_dir", return_value=self.appdata / "divo-sys-agent")]
         for p in self.patches:
             p.start()
             self.addCleanup(p.stop)
@@ -166,6 +167,44 @@ class MigrateSettings(unittest.TestCase):
 
     def test_nothing_to_carry(self):
         self.assertFalse(appinstall.migrate_settings(lambda *_: None))
+        self.assertFalse(self.new.exists())
+
+
+class MigrateAppdata(unittest.TestCase):
+    """The rename move: %LOCALAPPDATA%\\divo-sys -> %LOCALAPPDATA%\\divo-sys-agent (settings + webview theme)."""
+
+    def setUp(self):
+        self.appdata = Path(tempfile.mkdtemp())
+        self.old = self.appdata / "divo-sys"
+        self.new = self.appdata / "divo-sys-agent"
+        self.old.mkdir()
+        (self.old / "settings.json").write_text('{"brightness": 42}', encoding="utf-8")
+        (self.old / "webview").mkdir()
+        (self.old / "webview" / "theme").write_text("dark", encoding="utf-8")
+        (self.old / ".token").write_text("STALE", encoding="utf-8")  # per-run: must NOT move
+        self.patches = [mock.patch.object(launch, "legacy_app_data_dir", return_value=self.old),
+                        mock.patch.object(launch, "app_data_dir", return_value=self.new)]
+        for p in self.patches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_moves_settings_and_theme_keeps_old_and_skips_token(self):
+        self.assertTrue(appinstall.migrate_appdata(lambda *_: None))
+        self.assertEqual(json.loads((self.new / "settings.json").read_text(encoding="utf-8"))["brightness"], 42)
+        self.assertEqual((self.new / "webview" / "theme").read_text(encoding="utf-8"), "dark")
+        self.assertFalse((self.new / ".token").exists())  # the token belongs to the old daemon, not to us
+        self.assertTrue((self.old / "settings.json").is_file())  # old folder kept as backup
+
+    def test_never_overwrites_an_existing_new_folder(self):
+        self.new.mkdir()
+        (self.new / "settings.json").write_text('{"brightness": 7}', encoding="utf-8")
+        self.assertFalse(appinstall.migrate_appdata(lambda *_: None))
+        self.assertEqual(json.loads((self.new / "settings.json").read_text(encoding="utf-8"))["brightness"], 7)
+
+    def test_no_old_folder_is_a_no_op(self):
+        import shutil as _sh
+        _sh.rmtree(self.old)
+        self.assertFalse(appinstall.migrate_appdata(lambda *_: None))
         self.assertFalse(self.new.exists())
 
 
@@ -217,12 +256,12 @@ def stub_available():
 
 @unittest.skipUnless(stub_available(), "needs Windows and pip's launcher stub")
 class RealApp(unittest.TestCase):
-    """Builds a real divo-sys.exe and checks what Windows sees, and that it runs with no window."""
+    """Builds a real divo-sys-agent.exe and checks what Windows sees, and that it runs with no window."""
 
     @classmethod
     def setUpClass(cls):
         cls.work = Path(tempfile.mkdtemp(prefix="divo-app-test-"))
-        cls.exe = appinstall.build_exe(cls.work / "divo-sys.exe")
+        cls.exe = appinstall.build_exe(cls.work / "divo-sys-agent.exe")
 
     @staticmethod
     def powershell(command):
@@ -232,7 +271,7 @@ class RealApp(unittest.TestCase):
     def test_windows_shows_its_name_and_publisher(self):
         out = self.powershell(f"$v=(Get-Item '{self.exe}').VersionInfo; $v.FileDescription; $v.CompanyName; "
                               "$v.ProductName; $v.OriginalFilename").splitlines()
-        self.assertEqual(out, ["divo-sys", "divo-sys", "divo-sys", "divo-sys.exe"])
+        self.assertEqual(out, ["divo-sys-agent", "divo-sys-agent", "divo-sys-agent", "divo-sys-agent.exe"])
 
     def test_the_icon_is_ours_not_the_stubs(self):
         out = self.powershell(

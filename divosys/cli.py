@@ -1,4 +1,4 @@
-"""The divo-sys command line. Runs from a checkout (`python divo.py ...`) and from inside divo-sys.exe."""
+"""The divo-sys-agent command line. Runs from a checkout (`python divo.py ...`) and from inside divo-sys-agent.exe."""
 import json
 import os
 import subprocess
@@ -9,16 +9,16 @@ import webbrowser
 
 from . import __version__, launch
 
-USAGE = """divo-sys {version}
+USAGE = """divo-sys-agent {version}
 
-  setup               one-step install: puts divo-sys.exe in your programs folder, finds your speaker, starts with
-                      Windows, adds optional agent hooks, the MCP server and a desktop icon
+  setup               one-step install: puts divo-sys-agent.exe in your programs folder, finds your speaker,
+                      starts with Windows, adds optional agent hooks, the MCP server and a desktop icon
                       (options: --no-app --no-hooks --no-mcp --no-autostart --no-shortcut)
   uninstall           undo everything setup did
   gui                 open the control panel in its own window (starts the service if needed)
-  shortcut            put a divo-sys icon on your desktop (also: shortcut startmenu | shortcut remove)
-  install             only build and install divo-sys.exe
-  build-installer     build divo-sys-setup.exe, the file to give to other people (option: --out FOLDER)
+  shortcut            put a divo-sys-agent icon on your desktop (also: shortcut startmenu | shortcut remove)
+  install             only build and install divo-sys-agent.exe
+  build-installer     build divo-sys-agent-setup.exe, the file to give to other people (option: --out FOLDER)
   discover            list paired Divoom speakers and their Bluetooth addresses
   start | stop        run / stop the background service
   daemon              run the service in the foreground
@@ -38,18 +38,18 @@ def _say(message, error=False):
     """Print, or pop a message box when there is no console (the desktop icon and the app run without one)."""
     if sys.stdout is None and os.name == "nt":
         import ctypes
-        ctypes.windll.user32.MessageBoxW(0, message, "divo-sys", 0x10 if error else 0x40)
+        ctypes.windll.user32.MessageBoxW(0, message, launch.APP_NAME, 0x10 if error else 0x40)
     else:
         print(message)
 
 
 def _message_box(text, style=0x40):
     import ctypes
-    return ctypes.windll.user32.MessageBoxW(0, text, "divo-sys", style)
+    return ctypes.windll.user32.MessageBoxW(0, text, launch.APP_NAME, style)
 
 
 def interactive(ask=None, show=None, open_panel=None):
-    """What happens when divo-sys.exe is double-clicked: it has no console, so it talks in dialogs.
+    """What happens when divo-sys-agent.exe is double-clicked: it has no console, so it talks in dialogs.
     The installed app opens the panel; a downloaded setup file offers to install (or update) it."""
     ask = ask or (lambda text: _message_box(text, 0x24) == 6)  # Yes / No
     show = show or _message_box
@@ -59,7 +59,7 @@ def interactive(ask=None, show=None, open_panel=None):
         open_panel()
         return 0
     verb = "Update" if launch.installed() else "Install"
-    if not ask(f"{verb} divo-sys {__version__}?\n\nIt starts with Windows and runs in the background. It adds optional agent "
+    if not ask(f"{verb} {launch.APP_NAME} {__version__}?\n\nIt starts with Windows and runs in the background. It adds optional agent "
                "hooks, an MCP server and a desktop icon. You can remove it any time from Settings, Apps."):
         return 0
     from .setup_cmd import setup
@@ -96,11 +96,11 @@ def main(argv):
     elif cmd == "install":
         from . import appinstall
         appinstall.install()
-        print("installed. `divo-sys.exe setup` (or `python divo.py setup`) finishes the setup.")
+        print("installed. `divo-sys-agent.exe setup` (or `python divo.py setup`) finishes the setup.")
     elif cmd == "build-installer":
         from . import appinstall
         out = rest[rest.index("--out") + 1] if "--out" in rest and rest.index("--out") + 1 < len(rest) else "dist"
-        path = appinstall.build_installer(os.path.join(out, "divo-sys-setup.exe"))
+        path = appinstall.build_installer(os.path.join(out, launch.APP_NAME + "-setup.exe"))
         print(f"built {path} ({os.path.getsize(path) // 1024} KB). It needs Python 3.9+ on the PATH of the PC it runs on.")
     elif cmd == "uninstall":
         from .setup_cmd import uninstall
@@ -147,7 +147,7 @@ def main(argv):
     elif cmd == "gui":
         from .client import ensure_daemon
         if not ensure_daemon():
-            _say("divo-sys could not start its background service. See daemon.log in the divo-sys data folder.", True)
+            _say(f"{launch.APP_NAME} could not start its background service. See daemon.log in its data folder.", True)
             return 1
         from . import panel
         panel.open_panel()

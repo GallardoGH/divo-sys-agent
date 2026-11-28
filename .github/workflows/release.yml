@@ -1,6 +1,6 @@
 name: release installer
 
-# When a release is published, build divo-sys-setup.exe on a clean Windows machine and attach it, with a checksum.
+# When a release is published, build divo-sys-agent-setup.exe on a clean Windows machine and attach it, with a checksum.
 # Running it by hand (Actions, Run workflow) builds the same files and keeps them as a build artifact only,
 # which is how to try it without publishing anything.
 on:
@@ -28,19 +28,19 @@ jobs:
       - name: Write its checksum
         shell: pwsh
         run: |
-          $hash = (Get-FileHash dist/divo-sys-setup.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  divo-sys-setup.exe" | Out-File -Encoding ascii dist/divo-sys-setup.exe.sha256
-          Get-Content dist/divo-sys-setup.exe.sha256
+          $hash = (Get-FileHash dist/divo-sys-agent-setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  divo-sys-agent-setup.exe" | Out-File -Encoding ascii dist/divo-sys-agent-setup.exe.sha256
+          Get-Content dist/divo-sys-agent-setup.exe.sha256
       - name: Keep both as a build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: divo-sys-setup
+          name: divo-sys-agent-setup
           path: |
-            dist/divo-sys-setup.exe
-            dist/divo-sys-setup.exe.sha256
+            dist/divo-sys-agent-setup.exe
+            dist/divo-sys-agent-setup.exe.sha256
       - name: Attach both to the release
         if: github.event_name == 'release'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" dist/divo-sys-setup.exe dist/divo-sys-setup.exe.sha256 --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/divo-sys-agent-setup.exe dist/divo-sys-agent-setup.exe.sha256 --clobber

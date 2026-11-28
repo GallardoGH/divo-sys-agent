@@ -1,4 +1,4 @@
-"""`python -m divosys <command>`: the same command line as `divo.py` and `divo-sys.exe`."""
+"""`python -m divosys <command>`: the same command line as `divo.py` and `divo-sys-agent.exe`."""
 import sys
 
 from .cli import main

@@ -24,7 +24,8 @@ def _data_dir():
         return launch.app_data_dir()
     if (ROOT / "divo.py").is_file():  # a checkout keeps its data beside the code
         return LEGACY_DATA_DIR
-    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "divo-sys"
+    from . import launch
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / launch.APP_NAME
 
 
 DATA_DIR = _data_dir()

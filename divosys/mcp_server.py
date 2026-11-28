@@ -153,7 +153,7 @@ def main():
             continue  # notification
         if method == "initialize":
             _reply(id_, {"protocolVersion": (m.get("params") or {}).get("protocolVersion", "2024-11-05"),
-                         "capabilities": {"tools": {}}, "serverInfo": {"name": "divo-sys", "version": __version__}})
+                         "capabilities": {"tools": {}}, "serverInfo": {"name": "divo-sys-agent", "version": __version__}})
         elif method == "tools/list":
             _reply(id_, {"tools": TOOLS})
         elif method == "tools/call":

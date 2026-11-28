@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import discover, faces, monitors, protocol, system
+from . import launch
 
 from .config import HOST, PORT  # noqa: F401
 WEB = Path(__file__).resolve().parent / "web"
@@ -79,7 +80,7 @@ def make_server(engine, host=HOST, port=PORT, on_quit=None):
     allowed_origins = {f"http://{h}" for h in allowed_hosts}
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "divo-sys"
+        server_version = launch.APP_NAME
         timeout = 10  # a stalled or slow client must not hold a thread forever
 
         def log_message(self, *a):

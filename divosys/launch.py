@@ -1,16 +1,22 @@
-"""Where divo-sys lives and how to start it again. Standard library only, and no imports from the rest of the package.
+"""Where divo-sys-agent lives and how to start it again. Standard library only, and no imports from the rest of the package.
 
 Four ways it can be running, and each knows how to start itself again:
-- the installed app: one `divo-sys.exe` with the code inside (see appinstall.py)
+- the installed app: one `divo-sys-agent.exe` with the code inside (see appinstall.py)
 - an app file that has not been installed yet (the setup .exe you just downloaded)
 - a checkout: `python divo.py ...`
-- a pip install: `divo-sys ...` or `python -m divosys ...`
+- a pip install: `python -m divosys ...`
+
+The fork is named `divo-sys-agent`; the upstream app was `divo-sys`. The old per-user folders are
+legacy locations that the installer migrates once (see appinstall.migrate_appdata).
 """
 import os
 import sys
 from pathlib import Path
 
 CHECKOUT = Path(__file__).resolve().parent.parent  # a checkout's folder, or site-packages for a pip install
+
+APP_NAME = "divo-sys-agent"        # the fork's identity: exe, folders, autostart entry
+LEGACY_APP_NAME = "divo-sys"       # what upstream (and early fork builds) called it
 
 
 def archive_path():
@@ -28,16 +34,21 @@ def local_appdata():
 
 
 def install_dir():
-    return local_appdata() / "Programs" / "divo-sys"
+    return local_appdata() / "Programs" / APP_NAME
 
 
 def install_exe():
-    return install_dir() / "divo-sys.exe"
+    return install_dir() / (APP_NAME + ".exe")
 
 
 def app_data_dir():
     """Settings, token and log. Outside the program folder, so updating or reinstalling never touches them."""
-    return local_appdata() / "divo-sys"
+    return local_appdata() / APP_NAME
+
+
+def legacy_app_data_dir():
+    """The pre-rename data folder (%LOCALAPPDATA%\\divo-sys), migrated once by the installer."""
+    return local_appdata() / LEGACY_APP_NAME
 
 
 def installed():

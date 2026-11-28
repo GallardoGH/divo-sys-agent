@@ -8,7 +8,8 @@ import shutil
 import sys
 
 _RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-_RUN_NAME = "divo-sys"
+_RUN_NAME = "divo-sys-agent"   # fork identity; the old value ("divo-sys") is cleaned on rename
+_LEGACY_RUN_NAME = "divo-sys"
 _last_cpu = None
 
 if os.name == "nt":
@@ -109,8 +110,13 @@ def set_autostart(on):
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
         if on:
             winreg.SetValueEx(k, _RUN_NAME, 0, winreg.REG_SZ, _daemon_command())
-        else:
-            try:
-                winreg.DeleteValue(k, _RUN_NAME)
+            try:  # a renamed install must not leave a second startup entry behind
+                winreg.DeleteValue(k, _LEGACY_RUN_NAME)
             except OSError:
                 pass
+        else:
+            for name in (_RUN_NAME, _LEGACY_RUN_NAME):
+                try:
+                    winreg.DeleteValue(k, name)
+                except OSError:
+                    pass

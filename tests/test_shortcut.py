@@ -76,7 +76,7 @@ class ShortcutScript(unittest.TestCase):
                                            "C:/o'brien", "C:/o'brien/x.ico", "d")
         self.assertIn("'C:/o''brien/x.ico,0'", script)
         self.assertIn("GetFolderPath('Desktop')", script)
-        self.assertIn("divo-sys.lnk", script)
+        self.assertIn("divo-sys-agent.lnk", script)
         self.assertIn("$s.Save()", script)
 
     def test_folder_override_is_used_instead_of_a_windows_folder(self):
@@ -102,11 +102,12 @@ class RealShortcut(unittest.TestCase):
         self.assertEqual(Path(path).parent, Path(folder))
         read = subprocess.run(
             ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+             "[Console]::OutputEncoding=[Text.Encoding]::UTF8; "
              f"$s = (New-Object -ComObject WScript.Shell).CreateShortcut('{path}'); "
              "$s.TargetPath; $s.Arguments; $s.WorkingDirectory; $s.IconLocation"],
-            capture_output=True, text=True, timeout=30).stdout.splitlines()
+            capture_output=True, text=True, encoding="utf-8", timeout=30).stdout.splitlines()
         target, args, workdir, icon_loc = (line.strip() for line in read[:4])
-        self.assertTrue(target.lower().endswith(("pythonw.exe", "python.exe", "divo-sys.exe")), target)  # no console window
+        self.assertTrue(target.lower().endswith(("pythonw.exe", "python.exe", "divo-sys-agent.exe")), target)  # no console window
         self.assertTrue(args.endswith("gui"), args)
         self.assertTrue(Path(workdir).is_dir(), workdir)
         self.assertTrue(Path(icon_loc.split(",")[0]).is_file(), icon_loc)

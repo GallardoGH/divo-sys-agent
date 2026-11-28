@@ -1,13 +1,13 @@
-"""Builds and installs divo-sys.exe: one file with the program inside, with its own name and icon.
+"""Builds and installs divo-sys-agent.exe: one file with the program inside, with its own name and icon.
 
 Why: Windows names a startup entry after the program it runs. Running `pythonw.exe divo.py` shows up as "Python".
-A real divo-sys.exe shows up as "divo-sys", with its own icon, and there are no loose .py files to keep track of.
+A real divo-sys-agent.exe shows up as "divo-sys-agent", with its own icon, and there are no loose .py files
 
 How, with nothing but the standard library:
 1. Take the small windowless launcher stub that pip ships (the one pip uses for pip.exe and friends).
-2. Stamp divo-sys's icon and version information onto it with Windows' own resource functions.
+2. Stamp the fork's icon and version information onto it with Windows' own resource functions.
 3. Append one line naming the Python to use, then the program itself as a zip. When started, the stub runs
-   `<that python> divo-sys.exe <arguments>` and Python runs the zip at the end of the file.
+   `<that python> divo-sys-agent.exe <arguments>` and Python runs the zip at the end of the file.
 """
 import ctypes
 import importlib.util
@@ -24,8 +24,9 @@ from pathlib import Path
 
 from . import __version__, icon, launch
 
-PRODUCT = COMPANY = DESCRIPTION = "divo-sys"
-UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\divo-sys"
+PRODUCT = COMPANY = DESCRIPTION = launch.APP_NAME  # "divo-sys-agent"
+UNINSTALL_KEY = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{launch.APP_NAME}"
+LEGACY_UNINSTALL_KEY = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{launch.LEGACY_APP_NAME}"
 RT_ICON, RT_GROUP_ICON, RT_VERSION, LANG_US, LANG_NEUTRAL = 3, 14, 16, 0x0409, 0
 MAIN = "import sys\nfrom divosys.cli import main\nsys.exit(main(sys.argv[1:]))\n"
 
@@ -168,16 +169,17 @@ def shebang(python):
     return b"#!" + (f'"{text}"' if " " in text else text).encode("utf-8") + b"\n"  # the format pip's launcher reads
 
 
-def build_exe(dest, python=None, original="divo-sys.exe"):
-    """Make divo-sys.exe at `dest`. `python` is the interpreter the launcher will use (default: pythonw)."""
+def build_exe(dest, python=None, original=None):
+    """Make the app exe at `dest`. `python` is the interpreter the launcher will use (default: pythonw)."""
     if os.name != "nt":
         raise RuntimeError("the app is only built on Windows")
+    original = original or (launch.APP_NAME + ".exe")
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(dest.name + ".new")
     shutil.copyfile(find_stub(), tmp)
     stamp(tmp, __version__, {"CompanyName": COMPANY, "FileDescription": DESCRIPTION, "FileVersion": __version__,
-                             "InternalName": "divo-sys", "OriginalFilename": original, "ProductName": PRODUCT,
+                             "InternalName": launch.APP_NAME, "OriginalFilename": original, "ProductName": PRODUCT,
                              "ProductVersion": __version__,
                              "LegalCopyright": "MIT License"}, icon.png_images())
     with open(tmp, "ab") as f:  # appended after stamping: rewriting resources would drop it
@@ -190,9 +192,9 @@ PORTABLE_PYTHON = "pythonw.exe"  # no folder: the launcher looks it up on PATH, 
 
 
 def build_installer(dest):
-    """divo-sys-setup.exe, the file to hand to other people. Python is found through PATH, so the same file works
-    everywhere; installing it writes a copy that names the exact Python it found."""
-    return build_exe(dest, python=PORTABLE_PYTHON, original="divo-sys-setup.exe")
+    """divo-sys-agent-setup.exe, the file to hand to other people. Python is found through PATH, so the same file
+    works everywhere; installing it writes a copy that names the exact Python it found."""
+    return build_exe(dest, python=PORTABLE_PYTHON, original=launch.APP_NAME + "-setup.exe")
 
 
 def split_app(path):
@@ -216,8 +218,14 @@ def rewrite_shebang(src, dest, python):
 
 # ---- installing -------------------------------------------------------------------------
 def register_uninstall(exe):
-    """An entry in Settings, Apps, Installed apps, so it can be removed like any other app."""
+    """An entry in Settings, Apps, Installed apps, so it can be removed like any other app.
+    The pre-rename key is retired if it is still there (its exe no longer exists after the rename)."""
     import winreg
+    for stale in (LEGACY_UNINSTALL_KEY,):
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, stale)
+        except OSError:
+            pass
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY) as k:
         for name, value in {"DisplayName": PRODUCT, "DisplayVersion": __version__, "Publisher": COMPANY,
                             "DisplayIcon": f"{exe},0", "InstallLocation": str(Path(exe).parent),
@@ -229,11 +237,41 @@ def register_uninstall(exe):
 
 def unregister_uninstall():
     import winreg
-    try:
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY)
-        return True
-    except OSError:
+    removed = False
+    for key in (UNINSTALL_KEY, LEGACY_UNINSTALL_KEY):
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key)
+            removed = True
+        except OSError:
+            pass
+    return removed
+
+
+def migrate_appdata(say=print):
+    """Rename pass: bring the old %LOCALAPPDATA%\\divo-sys folder over to divo-sys-agent.
+    Only when the new folder has no settings yet, so it never overwrites; the old folder is kept
+    (not deleted) as the backup. Also rewrites the desktop shortcut's exe name if it pointed at us."""
+    old = launch.legacy_app_data_dir()
+    new = launch.app_data_dir()
+    if (new / "settings.json").is_file():
         return False
+    moved = []
+    if not old.is_dir():
+        return False
+    new.mkdir(parents=True, exist_ok=True)
+    for name in ("settings.json", "webview", "panel.ico", "divo-sys.ico"):
+        src = old / name
+        if not src.exists() or (new / name).exists():
+            continue
+        if src.is_dir():
+            shutil.copytree(src, new / name)
+        else:
+            shutil.copy2(src, new / name)
+        moved.append(name)
+    # token y log no se mueven: el token es por-ejecucion y el log viejo pierde interes
+    if moved:
+        say(f"  data: carried over from {old} ({', '.join(moved)})")
+    return bool(moved)
 
 
 def migrate_settings(say=print):
@@ -250,20 +288,52 @@ def migrate_settings(say=print):
 
 
 def install(say=print):
-    """Put divo-sys.exe in the user's programs folder (no administrator rights needed) and register it."""
+    """Put divo-sys-agent.exe in the user's programs folder (no administrator rights needed) and register it."""
     from . import client
     dest = launch.install_exe()
     if client.stop_daemon():  # a running copy locks its own file
         time.sleep(2)
+    if _old_exe_installed():
+        _retire_old_install(say)
     migrate_settings(say)
+    migrate_appdata(say)
     if launch.packed():
         if launch.archive_path().resolve() != dest.resolve():  # the setup file: install a copy that names this Python
             rewrite_shebang(launch.archive_path(), dest, launch.windowless_python())
     else:
         build_exe(dest)
     register_uninstall(dest)
-    say(f"  app: installed {dest} (shows as 'divo-sys' in Startup apps and Installed apps)")
+    say(f"  app: installed {dest} (shows as '{launch.APP_NAME}' in Startup apps and Installed apps)")
     return dest
+
+
+def _old_exe_installed():
+    """The pre-rename program folder (%LOCALAPPDATA%\\Programs\\divo-sys\\divo-sys.exe)."""
+    return (launch.local_appdata() / "Programs" / launch.LEGACY_APP_NAME / (launch.LEGACY_APP_NAME + ".exe"))
+
+
+def _retire_old_install(say):
+    """After the rename the old exe is a dead duplicate: stop it being started at logon and remove it.
+    Only our exact file and folder; the data folder is migrated first by migrate_appdata."""
+    import winreg
+    old_exe = _old_exe_installed()
+    if not old_exe.is_file():
+        return
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0,
+                            winreg.KEY_SET_VALUE) as k:
+            try:
+                winreg.DeleteValue(k, launch.LEGACY_APP_NAME)
+            except OSError:
+                pass
+    except OSError:
+        pass
+    try:
+        old_exe.unlink()
+        old_exe.parent.rmdir()  # only if empty
+        say(f"  app: removed the old {launch.LEGACY_APP_NAME} program (renamed to {launch.APP_NAME})")
+    except OSError:
+        pass
 
 
 _REMOVE_LATER = (

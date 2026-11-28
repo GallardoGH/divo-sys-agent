@@ -3,9 +3,18 @@
 Roadmap del fork como aplicacion propia.rama de trabajo: `DESTROYER`; `main` = estable.
 
 ## Identidad y empaquetado
-- [x] Ventana nativa del panel: `divo.py gui` abre ventana WebView2 propia (`divosys/panel.py`, 26-11; fallback Edge/Chrome --app). Falta renombrar el exe del launcher a `divo-sys-agent.exe` (punto siguiente).
-- [ ] Renombrar por dentro: divo-sys -> divo-sys-agent (exe, entrada de autostart, nombre en Apps de Windows, datos en %LOCALAPPDATA%) sin romper instalaciones existentes (migracion de settings).
-- [ ] `divo-sys-agent-setup.exe` publicable con version/checksum del fork (a la vez que se decide si se publica como release).
+- [x] Ventana nativa del panel: `divo.py gui` abre ventana WebView2 propia (`divosys/panel.py`, 26-11; fallback Edge/Chrome --app).
+- [x] Renombrado interno completo divo-sys -> **divo-sys-agent** (28-11): exe `divo-sys-agent.exe`, carpeta de datos
+  `%LOCALAPPDATA%\divo-sys-agent` (migración única desde la antigua en `install()`, la vieja se conserva como backup),
+  entrada de inicio `divo-sys-agent` (la antigua se borra al renombregar), clave de desinstalación, acceso directo
+  `divo-sys-agent.lnk`, registro MCP, server header, USAGE/mensajes. `contrib/cli` sigue reconociendo `divo-sys.exe`
+  en hooks (retrocompatible). Version del fork: agent2. Tests 183 OK (+3 migracion).
+- [x] `divo.py install` desde el worktree runtime ya instala el exe renombrado y retira el viejo (pendiente: deploy en
+  ZERO y ZERO-2, repuntar `ZERO EVO Panel.lnk`, actualizar scripts Zero-*.ps1 a la carpeta de datos nueva).
+- [ ] `divo-sys-agent-setup.exe` publicable: **el workflow de release (`.github/workflows/release.yml`) ya espera el
+  nombre nuevo**. Falta:push DESTROYER+main con OK de Chele, tag (p.ej. `v0.3.0-agent2`) y release en el fork
+  `GallardoGH/divo-sys-agent` (la release del fork se construye all; upstream no tiene nuestros cambios).
+  Nota: release.yml se disparaba por `release: published` — vale para el fork. Decidir Changelog del tag.
 
 ## Panel
 - [x] Identidad del fork en el panel: clave `agent` (migrada desde `claude`), `/api/agent` (alias `/api/claude`), textos es/en "el agente"; Claude solo como forma de payloads de hook (26-11). Pendiente retocar descripciones sueltas de paginas si algo chirria (cata por Chele).

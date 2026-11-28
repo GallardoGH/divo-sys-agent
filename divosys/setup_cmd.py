@@ -1,4 +1,4 @@
-"""`python divo.py setup` and `uninstall`: wire divo-sys into Windows and the coding agent in one step.
+"""`python divo.py setup` and `uninstall`: wire divo-sys-agent into Windows and the coding agent in one step.
 
 Everything that touches your own configuration is idempotent, keeps a backup of settings.json, and refuses to
 overwrite a settings file it cannot parse.
@@ -17,8 +17,8 @@ from .config import DATA_DIR
 HOOK_EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "Notification",
                "SubagentStart", "SubagentStop", "Stop", "SessionEnd"]
 TOOL_EVENTS = {"PreToolUse", "PostToolUse", "PostToolUseFailure"}
-_OURS = re.compile(r"(?:divo\.py|divo-sys\.exe|divosys)[\"']?\s+hook")  # how we recognise our own hook entries
-BACKUP_SUFFIX = ".bak-before-divo-sys"
+_OURS = re.compile(r"(?:divo\.py|divo-sys(?:-agent)?\.exe|divosys)[\"']?\s+hook")  # how we recognise our own hook entries
+BACKUP_SUFFIX = ".bak-before-divo-sys-agent"
 
 
 def claude_dir():
@@ -94,7 +94,7 @@ def write_settings(path, data):
     os.replace(tmp, path)
 
 
-SHORTCUT_NAME = "divo-sys.lnk"
+SHORTCUT_NAME = launch.APP_NAME + ".lnk"
 _FOLDERS = {"desktop": "Desktop", "startmenu": "Programs"}
 
 
@@ -123,10 +123,10 @@ def create_shortcut(where="desktop", folder=None):
         target, arguments, workdir, ico = launch.install_exe(), "gui", launch.install_dir(), launch.install_exe()
     else:
         from . import icon
-        ico = icon.write_icon(DATA_DIR / "divo-sys.ico")
+        ico = icon.write_icon(DATA_DIR / (launch.APP_NAME + ".ico"))
         target, arguments = launch.windowless_python(), launch.quote(launch.entry_args()) + " gui"
         workdir = launch.CHECKOUT if launch.is_checkout() else Path.home()
-    script = shortcut_script(_FOLDERS[where], target, arguments, workdir, ico, "Open the divo-sys control panel", folder)
+    script = shortcut_script(_FOLDERS[where], target, arguments, workdir, ico, "Open the ZERO EVO control panel", folder)
     done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
                           text=True, timeout=30, creationflags=0x08000000)
     lines = done.stdout.strip().splitlines()
@@ -163,21 +163,23 @@ def _claude(*args):
 def register_mcp():
     """Returns a short status string."""
     if not shutil.which("claude"):
-        return "skipped: the `claude` command was not found. Run this yourself:\n    claude mcp add --scope user divo-sys -- " + " ".join(f'"{a}"' for a in mcp_args())
-    _claude("mcp", "remove", "divo-sys", "--scope", "user")  # idempotent: replace an older entry
-    done = _claude("mcp", "add", "--scope", "user", "divo-sys", "--", *mcp_args())
+        return "skipped: the `claude` command was not found. Run this yourself:\n    claude mcp add --scope user " + launch.APP_NAME + " -- " + " ".join(f'"{a}"' for a in mcp_args())
+    _claude("mcp", "remove", launch.APP_NAME, "--scope", "user")  # idempotent: replace an older entry
+    _claude("mcp", "remove", launch.LEGACY_APP_NAME, "--scope", "user")  # pre-rename leftover
+    done = _claude("mcp", "add", "--scope", "user", launch.APP_NAME, "--", *mcp_args())
     return "registered" if done and done.returncode == 0 else "failed: " + ((done.stderr or done.stdout).strip()[:200] if done else "could not run claude")
 
 
 def unregister_mcp():
-    done = _claude("mcp", "remove", "divo-sys", "--scope", "user")
+    done = _claude("mcp", "remove", launch.APP_NAME, "--scope", "user")
+    _claude("mcp", "remove", launch.LEGACY_APP_NAME, "--scope", "user")
     return "removed" if done and done.returncode == 0 else "nothing to remove (or the `claude` command was not found)"
 
 
 def setup(app=True, hooks=True, mcp=True, autostart=True, shortcut=True, say=print):
     from . import client
 
-    say("divo-sys setup")
+    say(f"{launch.APP_NAME} setup")
     if app and os.name == "nt":
         from . import appinstall
         try:
@@ -232,7 +234,7 @@ def setup(app=True, hooks=True, mcp=True, autostart=True, shortcut=True, say=pri
 def uninstall(say=print):
     from . import client
 
-    say("divo-sys uninstall")
+    say(f"{launch.APP_NAME} uninstall")
     path = claude_dir() / "settings.json"
     try:
         data = read_settings(path)

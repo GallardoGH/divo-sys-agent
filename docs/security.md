@@ -1,6 +1,6 @@
 # Security and privacy
 
-divo-sys runs a small web server on your machine and takes input from Claude Code hooks, an MCP server and the web
+divo-sys-agent runs a small web server on your machine and takes input from agent hooks, an MCP server and the web
 panel. This page says what is protected, what is not, and what it contacts.
 
 ## What it contacts
@@ -41,7 +41,7 @@ resume live status, stop the service or read the token through the API.
 This is a status light, not a security product. Please read these:
 
 - **The permission switches are guardrails, not a sandbox.** The panel's token is in the page that `GET /` serves and
-  in `%LOCALAPPDATA%\divo-sys`\.token, and `%LOCALAPPDATA%\divo-sys`\settings.json is a plain file. Any process running as your user, including a Claude
+  in `%LOCALAPPDATA%\divo-sys-agent`\.token, and `%LOCALAPPDATA%\divo-sys-agent`\settings.json is a plain file. Any process running as your user, including a Claude
   session that can run shell commands, can read them. If you need a hard boundary, use Claude Code's own permission
   rules (for example deny `Bash(python *divo.py*)`) rather than relying on these switches.
 - **Any local process can change the face.** The `mcp` and `hook` tiers need no password, by design, so that a hook
@@ -53,7 +53,7 @@ This is a status light, not a security product. Please read these:
   without verification and reports the site as up with a note. An expired, wrong-host or self-signed certificate still
   counts as down. This only affects the up/down light, never what is sent.
 - **Files are written with default permissions** on Windows (they inherit your folder's access). On Linux and macOS
-  `%LOCALAPPDATA%\divo-sys`\.token and `settings.json` are created owner-only (mode 0600).
+  `%LOCALAPPDATA%\divo-sys-agent`\.token and `settings.json` are created owner-only (mode 0600).
 
 ## Things deliberately refused
 

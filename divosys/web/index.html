@@ -392,8 +392,9 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
           <div class="setting" style="border:0;padding:0"><div class="what"><b>Luz calida de mesita</b><small>El altavoz se convierte en lampara tenida dentro de la franja (o siempre). Pausa las caras mientras dura; se desvanece al encenderse.</small></div>
             <label class="switch"><input type="checkbox" role="switch" data-set="nightlight.enabled" aria-label="Luz nocturna"><span></span></label></div>
           <div class="row"><label class="field">Cuando<select data-set="nightlight.mode"><option value="window">En horario</option><option value="always">Siempre</option></select></label>
-            <label class="field">Estilo<select data-set="nightlight.style"><option value="light">Color fijo</option><option value="effect">Efecto</option></select></label>
-            <label class="field">Color<input type="text" data-set="nightlight.color" style="width:110px" placeholder="#FF9A3C"></label></div>
+            <label class="field">Estilo<select data-set="nightlight.style" id="nlStyle"><option value="light">Color fijo</option><option value="effect">Efecto</option></select></label>
+            <label class="field">Tipo<select data-set="nightlight.kind" data-num="1" id="nlKind"></select></label>
+            <label class="field" id="nlColorWrap">Color<input type="text" data-set="nightlight.color" style="width:110px" placeholder="#FF9A3C"></label></div>
           <div class="row"><label class="field">Desde<input type="time" data-set="nightlight.start"></label><label class="field">Hasta<input type="time" data-set="nightlight.end"></label>
             <label class="field">Brillo<input type="number" min="1" max="100" data-set="nightlight.brightness" style="width:90px"></label>
             <label class="field">Fundido min<input type="number" min="0" max="30" data-set="nightlight.fade_min" style="width:90px"></label></div>
@@ -529,17 +530,29 @@ function renderSettings() {
     if (v === undefined || document.activeElement === i) return;
     if (i.type === 'checkbox') i.checked = !!v; else i.value = v;
   });
+  renderNlKind();
   $$('[data-tool]').forEach((i) => (i.checked = !!SETTINGS.agent.tools[i.dataset.tool]));
   $$('[data-mood]').forEach((i) => (i.checked = !!SETTINGS.agent.moods[i.dataset.mood]));
   $$('[data-glyph]').forEach((i) => (i.checked = SETTINGS.scene.tool_pictures[i.dataset.glyph] !== false));
   $('#agentSwitch').checked = SETTINGS.agent.enabled;
   renderReminders(); renderRotation(); renderMonitors();
 }
+/* la tarjeta Luz nocturna: el selector Tipo depende del Estilo (tipos de luz o efectos) */
+function renderNlKind() {
+  if (!SETTINGS || !META || !$('#nlKind')) return;
+  const nl = SETTINGS.nightlight;
+  const list = nl.style === 'effect' ? META.effects : META.light_types;
+  $('#nlKind').replaceChildren(...list.map((n, i) => el('option', { value: i }, n)));
+  $('#nlKind').value = String(Math.max(0, Math.min(nl.kind | 0, list.length - 1)));
+  $('#nlColorWrap').hidden = nl.style === 'effect';
+}
+
 document.addEventListener('change', (e) => {
   const i = e.target; if (!i.dataset) return;
   if (i.dataset.set) {
-    let v = i.type === 'checkbox' ? i.checked : i.type === 'number' ? Number(i.value) : i.value;
-    if (i.type === 'number' && !Number.isFinite(v)) return;
+    const numeric = i.type === 'number' || i.dataset.num;
+    let v = i.type === 'checkbox' ? i.checked : numeric ? Number(i.value) : i.value;
+    if (numeric && !Number.isFinite(v)) return;
     saveSettings(patchFor(i.dataset.set, v));
   } else if (i.dataset.tool) saveSettings({ agent: { tools: { [i.dataset.tool]: i.checked } } });
   else if (i.dataset.mood) saveSettings({ agent: { moods: { [i.dataset.mood]: i.checked } } });

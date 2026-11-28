@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import __version__, protocol
 
-UA = f"divo-sys/{__version__} (local desktop tool)"
+UA = f"divo-sys-agent/{__version__} (local desktop tool)"
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 
