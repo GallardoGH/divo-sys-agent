@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import discover, faces, monitors, protocol, system
+from . import arts as _arts
 from . import launch
 
 from .config import HOST, PORT  # noqa: F401
@@ -39,6 +40,14 @@ MOOD_DESC = {
     "surprise": "Pupilas arriba y boca abierta: noticia inesperada",
     "heart": "Corazones magenta por ojos: celebración o cariño",
     "talking": "Boca que se abre y cierra: el agente esta hablando",
+    "wx_sol": "Clima: sol sobre colinas, rayos girando",
+    "wx_lluvia": "Clima: casa con ventana encendida, nubes y lluvia",
+    "wx_tormenta": "Clima: castillo bajo tormenta con relampagos",
+    "wx_nieve": "Clima: pinos nevados con copos a la deriva",
+    "wx_niebla": "Clima de dia: sol palido y casa difusa entre bandas de niebla",
+    "wx_bruma": "Clima de noche: luna velada, ventana ámbar, bandas lentas",
+    "wx_noche": "Noche: luna creciente, estrellas titilando y muralla",
+    "wx_amanecer": "Amanecer: sol subiendo, humo de chimenea, horizonte magenta",
 }
 TOOL_DESC = {
     "set_face": "Mostrar una cara para indicar que esta haciendo el agente (OpenClaw)",
@@ -149,6 +158,8 @@ def make_server(engine, host=HOST, port=PORT, on_quit=None):
                 return self._send(200, engine.get_preview())
             if path == "/api/meta":
                 return self._send(200, meta())
+            if path == "/api/arts":
+                return self._send(200, {"arts": _arts.catalog()})
             if path in ("/api/agent", "/api/claude"):  # read-only permission summary for the agent's status tool (old alias)
                 s = engine.settings.snapshot()["agent"]
                 st = engine.state(drain=False)
@@ -213,6 +224,30 @@ def make_server(engine, host=HOST, port=PORT, on_quit=None):
                 try:
                     return self._send(200, {"ok": True, "path": setup_cmd.create_shortcut(body.get("where", "desktop"))})
                 except (RuntimeError, ValueError, OSError) as e:
+                    return self._send(200, {"ok": False, "error": str(e)})
+            if path == "/api/arts":
+                try:
+                    op = body.get("op")
+                    if op == "put":
+                        item = _arts.put(body.get("name", ""), body.get("frames"), body.get("notes", ""))
+                        return self._send(200, {"ok": True, "name": item["name"], "frames": len(item["frames"])})
+                    if op == "delete":
+                        return self._send(200, {"ok": _arts.remove(body.get("name", ""))})
+                    if op == "show":
+                        it = _arts.get(body.get("name", ""))
+                        if not it:
+                            return self._send(200, {"ok": False, "error": "no existe"})
+                        req_frames = []
+                        for fr in it["frames"]:
+                            hx = fr["hex"]
+                            px = [(int(hx[i:i+2], 16), int(hx[i+2:i+4], 16), int(hx[i+4:i+6], 16)) for i in range(0, 1536, 6)]
+                            req_frames.append({"px": px, "delay": fr["delay"]})
+                        return self._send(200, engine.handle({"cmd": "frames", "frames": req_frames}, "gui"))
+                    if op == "get":
+                        it = _arts.get(body.get("name", ""))
+                        return self._send(200, {"ok": bool(it), "art": it})
+                    return self._send(400, {"error": "op invalida"})
+                except ValueError as e:
                     return self._send(200, {"ok": False, "error": str(e)})
             if path == "/api/reconnect":
                 engine.request_reconnect()

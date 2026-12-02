@@ -98,6 +98,11 @@ EFFECTS = ["Sparkles", "Lava", "Vertical rainbow lines", "Drops", "Rainbow swirl
            "Pink-blue wave", "Rainbow cross", "Rainbow shapes"]
 
 
+def anim_channel_packet():
+    """Canal 05: las animaciones guardadas en la memoria del EVO (las de la app Divoom)."""
+    return frame(b"\x45\x05")
+
+
 def effect_packet(kind: int):
     return frame(b"\x45\x03" + bytes([kind]))
 

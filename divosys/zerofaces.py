@@ -253,4 +253,11 @@ def build():
         (E(heart=True, mouth="grin", dy=-1), 300),
         (E(heart=True, mouth="smile"), 420),
     ]
+    # animaciones de clima (master editables en divosys/wxfaces.py, 02-12): prefijo wx_ = panel y agente
+    try:
+        from . import wxfaces as _wx
+        for _n, _fn in _wx.FACES.items():
+            f["wx_" + _n] = _fn()
+    except Exception:
+        pass
     return f

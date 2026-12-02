@@ -128,8 +128,8 @@ class Engine:
             self._show_frames(faces.text_frames(text, color, step=step), f"text · {text[:24]}", "text", source, req)
         elif cmd == "frames":
             fr = req["frames"]
-            if not 1 <= len(fr) <= 12:
-                raise ValueError("1 to 12 frames")
+            if not 1 <= len(fr) <= 32:
+                raise ValueError("1 to 32 frames")
             frames = []
             for f in fr:
                 px = [_rgb(p, (0, 0, 0)) for p in f["px"]]
@@ -191,6 +191,9 @@ class Engine:
             self._show_packets([protocol.visualizer_packet(kind)], f"visualizer · {kind + 1}", "mode", source, req)
         elif mode == "cloud":
             self._show_packets([protocol.cloud_packet()], "cloud channel", "mode", source, req)
+        elif mode == "anim":
+            # memoria del EVO: muestra en bucle las animaciones que la app Divoom haya guardado
+            self._show_packets([protocol.anim_channel_packet()], "canal · animaciones EVO", "mode", source, req)
         elif mode == "scoreboard":
             r = max(0, min(999, int(req.get("red", 0))))
             b = max(0, min(999, int(req.get("blue", 0))))
