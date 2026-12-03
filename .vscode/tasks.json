@@ -1,0 +1,49 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "tests",
+      "type": "shell",
+      "command": "python -m unittest discover -s tests",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "compilar instalador (dist/)",
+      "type": "shell",
+      "command": "python divo.py build-installer --out dist",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "instalar exe (reemplaza el daemon en ejecucion)",
+      "type": "shell",
+      "command": "python divo.py install",
+      "problemMatcher": []
+    },
+    {
+      "label": "daemon: parar",
+      "type": "shell",
+      "command": "python divo.py stop",
+      "problemMatcher": []
+    },
+    {
+      "label": "daemon: arrancar",
+      "type": "shell",
+      "command": "python divo.py start",
+      "problemMatcher": []
+    },
+    {
+      "label": "daemon: recargar (stop + install + start)",
+      "dependsOrder": "sequence",
+      "dependsOn": ["daemon: parar", "instalar exe (reemplaza el daemon en ejecucion)", "daemon: arrancar"],
+      "problemMatcher": []
+    },
+    {
+      "label": "abrir panel",
+      "type": "shell",
+      "command": "python divo.py gui",
+      "problemMatcher": []
+    }
+  ]
+}
