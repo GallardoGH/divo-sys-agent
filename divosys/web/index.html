@@ -291,10 +291,10 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
             <span class="muted small" id="dvStatus"></span>
           </div>
           <div class="row" id="dvAuthRow" hidden>
-            <label class="field" style="flex:1;min-width:150px">Email Divoom<input type="email" id="dvEmail" autocomplete="username"></label>
-            <label class="field" style="flex:1;min-width:120px">Password<input type="password" id="dvPass" autocomplete="current-password"></label>
+            <label class="field" id="dvEmailWrap" style="flex:1;min-width:150px">Email Divoom<input type="email" id="dvEmail" autocomplete="username"></label>
+            <label class="field" id="dvPassWrap" style="flex:1;min-width:120px">Password<input type="password" id="dvPass" autocomplete="current-password"></label>
             <button class="btn primary" id="dvConnect" style="align-self:flex-end">Conectar</button>
-            <button class="btn" id="dvLogout" style="align-self:flex-end" hidden>Desconectar</button>
+            <button class="btn" id="dvLogout" style="align-self:flex-end">Desconectar</button>
           </div>
           <div class="faces" id="artsGrid"></div>
         </div>
@@ -833,7 +833,7 @@ function dvGo() {
   card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (!DV_LOGGED) {
     $('#srcSel').value = 'community'; dvSource('community');
-    $('#dvAuthRow').hidden = false; $('#dvEmail').focus();
+    $('#dvEmail').focus();
   }
 }
 let DV_LOGGED = false;
@@ -843,14 +843,18 @@ async function dvRefreshChip() {
 function dvCloudUI(on) {
   DV_LOGGED = !!on;
   dvChip(on);
-  $('#dvLogout').hidden = !on;
   const m = $('#srcMine'); m.disabled = !on; m.textContent = on ? 'Mi galeria Divoom' : 'Mi galeria (sin cuenta)';
   dvSource($('#srcSel').value);
 }
 function dvSource(src) {
   $('#catWrap').hidden = src !== 'community';
   $('#dvReload').hidden = src === 'local';
-  $('#dvAuthRow').hidden = (DV_LOGGED || src !== 'community');
+  const showForm = src === 'community' && !DV_LOGGED;
+  $('#dvEmailWrap').hidden = !showForm;
+  $('#dvPassWrap').hidden = !showForm;
+  $('#dvConnect').hidden = !showForm;
+  $('#dvLogout').hidden = !(src === 'community' && DV_LOGGED);
+  $('#dvAuthRow').hidden = src !== 'community';
   if (src === 'local') { $('#dvStatus').textContent = ''; loadArts(); }
   else dvLoad(src);
 }
