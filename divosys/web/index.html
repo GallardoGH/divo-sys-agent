@@ -167,7 +167,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
         <div class="card">
           <h3>En la pantalla ahora</h3>
           <div class="row" style="align-items:flex-start">
-            <canvas id="bigScreen" class="led" aria-label="Live copy of the speaker screen"></canvas>
+            <canvas id="bigScreen" class="led" aria-label="Copia en vivo de la pantalla del altavoz"></canvas>
             <div class="stack" style="flex:1; min-width:180px">
               <div><div id="dashLabel" style="font-weight:600">-</div>
                 <div class="muted" style="font-size:13px">set by <span class="badge" id="dashSource">-</span> <span id="dashAge"></span></div></div>
@@ -269,7 +269,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
           <label class="field">Velocidad<select id="msgSpeed"><option value="1">Lento</option><option value="2" selected>Normal</option><option value="3">Rapido</option><option value="4">Mas rapido</option></select></label>
           <button class="btn primary" id="msgSend" style="align-self:flex-end">Mostrar</button>
         </div>
-        <div class="row" id="msgSwatches" aria-label="Colour presets"></div>
+        <div class="row" id="msgSwatches" aria-label="Predefinidos de color"></div>
         <p class="muted" style="font-size:13px;margin:0">Se admiten letras, numeros y . ! ? : - + / _ , % ' ( ).</p>
       </div>
     </section>
@@ -408,7 +408,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
         <p class="muted small" style="margin:0">Un sitio cuenta como caido tras dos fallos seguidos. Entonces la pantalla parpadea con su nombre, y vuelve a verde cuando se recupera.</p>
         <div id="siteList"></div>
         <div class="row" style="align-items:flex-end">
-          <label class="field">Nombre<input type="text" id="siteName" maxlength="30" placeholder="My site" style="width:150px"></label>
+          <label class="field">Nombre<input type="text" id="siteName" maxlength="30" placeholder="Mi sitio" style="width:150px"></label>
           <label class="field" style="flex:1;min-width:200px">Direccion<input type="text" id="siteUrl" placeholder="https://example.com"></label>
           <button class="btn primary" id="siteAdd">Anadir sitio</button></div>
         <div class="row"><button class="btn" id="monStart">Mostrar la rejilla en el altavoz</button><button class="btn" id="monStop">Parar</button>
@@ -419,7 +419,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
       <div class="card stack"><h3>Tiempo</h3>
         <div class="setting" style="border:0;padding:0"><div class="what"><b>Enviar el tiempo real al altavoz</b><small>Se refresca cada 20 minutos. Solo van a Open-Meteo las coordenadas de la ciudad elegida, un servicio gratuito sin cuenta.</small></div>
           <label class="switch"><input type="checkbox" role="switch" data-set="weather.enabled" aria-label="Tiempo"><span></span></label></div>
-        <div class="row" style="align-items:flex-end"><label class="field" style="flex:1;min-width:200px">Ciudad<input type="text" id="wxCity" placeholder="Search for a city"></label>
+        <div class="row" style="align-items:flex-end"><label class="field" style="flex:1;min-width:200px">Ciudad<input type="text" id="wxCity" placeholder="Busca una ciudad"></label>
           <button class="btn" id="wxSearch">Buscar</button></div>
         <div id="wxResults" class="stack"></div>
         <div id="wxNow" class="muted"></div>
