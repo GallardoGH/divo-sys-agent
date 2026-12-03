@@ -42,7 +42,7 @@ Windows machine and attaches it with a checksum.
 
 ## Adding a face
 
-Faces are 16×16 frames built in `divosys/faces.py` (`_build`). Add the mood there, a description in `server.py`
+Faces are 16Ã—16 frames built in `divosys/faces.py` (`_build`). Add the mood there, a description in `server.py`
 (`MOOD_DESC`) and `mcp_server.py` (`MOOD_HELP`), and a test. Run `python -m divosys.faces` to print them as text.
 Avoid unlit (black) cut-outs for happy features: on an orange face they read as a pumpkin.
 
@@ -54,3 +54,11 @@ Add the art to `GLYPHS` in `faces.py`, map the tool in `toolinfo.tool_kind`, and
 ## Code style
 
 Plain, short functions; comments say why, not what; no clever one-liners where a clear loop does the job.
+
+## Push hygiene (regla permanente, 03-12)
+
+- **Identidad git del repo**: la del proyecto (`ZERO` + el noreply de GitHub del fork), fijada via `git config user.name/user.email` en el common dir (ambos worktrees la comparten). Antes de un push desde otro sitio, comprobar el autor de los commits nuevos.
+- **Pre-commit hook** (fuente: `scripts/git-precommit-divo.sh`, copiado a `<git-common-dir>/hooks/pre-commit`): bloquea en el staged diff nombres/emails/ciudad/MAC del maintainer y patrones de tokens/API keys (ghp_, gho_, github_pat_, sk-, xox, AIza, contraseÃ±as). Si salta: reescribir el texto; **no** usar `--no-verify`.
+- **Credenciales del usuario nunca en el repo**: el login de Divoom se valida contra la nube y se guarda solo en `DATA_DIR/divoom.json` (email + md5, local al usuario). Nada de contraseÃ±as, tokens ni cookies viaja a git ni a los logs.
+- **Check antes de publicar**: revisar autores/corredores y mensajes de `git log --all` sin coincidencias de la identidad personal real del maintainer (nombre, correo privado, ciudad, MAC del altavoz), y barrido del arbol (TODO/docs/codigo) igualmente libre de esas referencias.
+- Si una identidad personal llegase a publicarse: reescribir el historial con `git filter-branch --env-filter/--msg-filter`, purgar refs + `gc --prune=now`, force-push de las ramas y verificar contra la **API pÃºblica** (no contra el git local).
