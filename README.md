@@ -193,6 +193,8 @@ python -m unittest discover -s tests
 
 The tests need no speaker and no network. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+El repo abre en VS Code con tareas ya hechas (Ctrl+Shift+P -> "Run Task"): `tests`, `compilar instalador (dist/)` (genera `dist/divo-sys-agent-setup.exe` + sha256), `instalar exe`, `daemon: recargar` (stop+install+start) y `abrir panel`. El ejecutable en marcha NO vive en el repo: se instala en `%LOCALAPPDATA%\Programs\divo-sys-agent\divo-sys-agent.exe`; para que un cambio de codigo se note hay que recargar el daemon (tarea `daemon: recargar`). Los datos (arts.json, config, token) estan en `%LOCALAPPDATA%\divo-sys-agent\`.
+
 ## Limits
 
 - Windows is the supported platform. Linux should work with a paired speaker and its address; macOS has no RFCOMM
