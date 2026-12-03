@@ -16,8 +16,8 @@ from pathlib import Path
 
 _CANDS = [
     Path(__file__).resolve().parent.parent.parent / "divo-cloud.py",          # checkout junto al paquete
-    Path("C:/Users/Chele/.openclaw/workspace/tools/divo-cloud.py"),           # desplegado estandar ZERO
-    Path.home() / ".openclaw/workspace/tools/divo-cloud.py",                 # cualquier usuario
+    Path.home() / ".openclaw/workspace/tools/divo-cloud.py",                 # desplegado estándar del workspace
+    Path("/workspace/tools/divo-cloud.py"),                                   # arranque desde repo clonado
 ]
 
 
