@@ -43,12 +43,20 @@ def auth(email: str, password: str):
     if not password or len(password) < 4:
         raise ValueError("password demasiado corto")
     md5 = hashlib.md5(password.encode("utf-8")).hexdigest()
-    _creds_path().write_text(
+    creds = _creds_path()
+    creds.write_text(
         "# generado por divo-sys-agent (login Divoom); NO subir a git\n"
         f"CONFIG_EMAIL = {email!r}\n"
         f"CONFIG_MD5_PASSWORD = {md5!r}\n",
         encoding="utf-8",
     )
+    r = _run(["login"], timeout=60)  # login real contra la nube: si falla, no dejamos credenciales
+    if not r.get("ok"):
+        try:
+            creds.unlink()
+        except OSError:
+            pass
+        return {"ok": False, "error": "Divoom rechazo las credenciales: " + str(r.get("error") or r.get("raw") or "")[:120]}
     return {"ok": True, "email": email}
 
 
