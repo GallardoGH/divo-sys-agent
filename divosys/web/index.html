@@ -516,30 +516,33 @@ function walk(root) {
     } else if (esMap.has(n)) { n.nodeValue = esMap.get(n); esMap.delete(n); }
   }
 }
+const attrMap = new WeakMap();
 function walkAttrs(root) {
   if (root.nodeType !== 1) return;
   for (const e of [root, ...(root.querySelectorAll ? root.querySelectorAll('[title],[placeholder],[aria-label]') : [])]) {
+    let m = attrMap.get(e);
     for (const a of ['title', 'placeholder', 'aria-label']) {
       const v = e.getAttribute && e.getAttribute(a);
       if (!v) continue;
-      const k = a + ':' + v;
-      if (LANG === 'en' && I18N[v]) { if (!e.dataset[k]) e.dataset[k] = v; e.setAttribute(a, I18N[v]); }
-      else if (LANG === 'es' && e.dataset[k]) { e.setAttribute(a, e.dataset[k]); delete e.dataset[k]; }
+      if (LANG === 'en' && I18N[v]) { if (!m) { m = {}; attrMap.set(e, m); } if (!(a in m)) m[a] = v; e.setAttribute(a, I18N[v]); }
+      else if (LANG === 'es' && m && (a in m)) { e.setAttribute(a, m[a]); delete m[a]; }
     }
   }
 }
 const TITLE_ES = document.title;
 function applyLang() {
-  document.documentElement.lang = LANG;
-  document.title = LANG === 'en' ? (I18N[TITLE_ES] || TITLE_ES) : TITLE_ES;
-  walk(document.body); walkAttrs(document.body);
-  const b = document.getElementById('langBtn');
-  if (b) b.textContent = LANG === 'en' ? 'ES' : 'EN';
+  try {
+    document.documentElement.lang = LANG;
+    document.title = LANG === 'en' ? (I18N[TITLE_ES] || TITLE_ES) : TITLE_ES;
+    walk(document.body); walkAttrs(document.body);
+    const b = document.getElementById('langBtn');
+    if (b) b.textContent = LANG === 'en' ? 'ES' : 'EN';
+  } catch (err) { /* i18n never breaks the panel */ }
 }
 let moPending = false;
 new MutationObserver(() => {
   if (moPending) return; moPending = true;
-  queueMicrotask(() => { moPending = false; applyLang(); });
+  queueMicrotask(() => { moPending = false; try { applyLang(); } catch (e) {} });
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 function toggleLang() { LANG = LANG === 'en' ? 'es' : 'en'; localStorage.setItem('divo-lang', LANG); applyLang(); }
 </script>
