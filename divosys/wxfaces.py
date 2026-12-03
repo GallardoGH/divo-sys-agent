@@ -1,8 +1,8 @@
-"""Animaciones del clima estilo ZERO (master del panel — 02-12).
+"""Animaciones del clima estilo ZERO (master del panel â€” 02-12).
 
 Cada cara es una funcion que devuelve [(256 pixels rgb, delay_ms)] con el formato
 exacto de faces.FACES, asi el panel las lista, las previsualiza y las lanza como
-una cara normal (cmd face, nombre con prefijo wx_). Edicion: Chele retoca aqui o
+una cara normal (cmd face, nombre con prefijo wx_). Edicion: retoque aqui o
 pedir cambios a ZERO; tras editar, `python divo.py install` y reiniciar daemon.
 """
 import math

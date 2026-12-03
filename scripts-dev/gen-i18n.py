@@ -1,0 +1,342 @@
+"""Dev: genera el diccionario ES->EN del panel y lo inyecta en index.html.
+
+Fuente de verdad: index.html esta en ES; el diccionario I18N lo traduce en vivo
+(boton ES/EN + persistencia en localStorage + deteccion navigator.language).
+index.html.en queda como reliquia del upstream (no se sirve).
+"""
+import json
+import re
+
+EN = {
+ "ZERO EVO · Panel": "divo-sys · Panel",
+ "ZERO EVO Panel": "divo-sys Panel",
+ "Conectando": "Connecting",
+ "Buscando el altavoz": "Looking for the speaker",
+ "Nube: sin conexion": "Cloud: not connected",
+ "Nube: conectada": "Cloud: connected",
+ "Control del agente": "Agent control",
+ "Pin display": "Pin display",
+ "Tema": "Theme",
+ "Panel": "Panel",
+ "Estado en vivo": "Live status",
+ "Agente": "Agent",
+ "Caras y texto": "Faces & text",
+ "Animaciones": "Animations",
+ "Modos del altavoz": "Speaker modes",
+ "Temporizadores y medidores": "Timers & gauges",
+ "Vigilancia y tiempo": "Monitors & weather",
+ "Horario": "Schedule",
+ "Ajustes": "Settings",
+ "Reanudar estado en vivo": "Resume live status",
+ "En la pantalla ahora": "On screen now",
+ "set by": "set by",
+ "Brillo": "Brightness",
+ "Caras rapidas": "Quick faces",
+ "Actividad": "Activity",
+ "Todo lo que cambio la pantalla, y lo que el agente intento y tus ajustes bloquearon.": "Everything that changed the screen, and what the agent tried that your settings blocked.",
+ "Como muestra el altavoz lo que hacen tus sesiones del agente (OpenClaw y otros). Sigue a los hooks el solo.": "How the speaker shows what your agent sessions (OpenClaw and others) are doing. It follows the hooks on its own.",
+ "Sesiones": "Sessions",
+ "Build tras tu ultimo push": "Build after your last push",
+ "Descartar": "Dismiss",
+ "Que muestra": "What it shows",
+ "Cuando hay varias sesiones abiertas": "When several sessions are open",
+ "Un tablero: una cara pequena por sesion, hasta cuatro": "A scoreboard: one small face per session, up to four",
+ "Solo la sesion mas ocupada": "Only the busiest session",
+ "Iconos de herramientas": "Tool icons",
+ "La cara alterna con un dibujo grande de la herramienta en uso.": "The face alternates with a large drawing of the tool in use.",
+ "Latido de actividad": "Activity heartbeat",
+ "Una franja abajo: un chispazo por cada llamada a herramienta.": "A strip at the bottom: a spark per tool call.",
+ "Puntos de sub-agentes": "Sub-agent dots",
+ "Un punto arriba por cada sub-agente en marcha.": "One dot on top per running sub-agent.",
+ "Punto de build": "Build dot",
+ "Un cuadrado en la esquina que sigue la ejecucion de GitHub Actions tras un push.": "A square in the corner tracking GitHub Actions after a push.",
+ "Reacciones": "Reactions",
+ "Confeti y un glitch cuando una herramienta falla. Apagado oculta tambien los resultados de tests.": "Confetti on success, glitch when a tool fails. Off also hides test results.",
+ "Resultados de tests": "Test results",
+ "Un numero grande de tests superados sobre una barra verde y roja unos segundos despues de que el agente ejecute tus tests. Apagado muestra confeti o glitch en su lugar.": "A big number of passed tests over a green/red bar a few seconds after the agent runs your tests. Off shows confetti or glitch instead.",
+ "Reloj de tiempo pasado": "Elapsed clock",
+ "Minutos sobre segundos desde que enviaste el prompt, mostrado en el ciclo tras 20 segundos de trabajo.": "Minutes over seconds since you sent the prompt, shown in the cycle after 20 seconds of work.",
+ "Tiempos": "Timings",
+ "Empezar a sudar cuando una tarea lleva este tiempo (segundos)": "Start sweating when a task has been running this long (seconds)",
+ "Una cara que tu o el agente elijais permanece este tiempo antes de volver al estado en vivo (segundos)": "A face you or the agent pick stays this long before live status returns (seconds)",
+ "Si apagas una, esa herramienta muestra solo la cara. El interruptor de Iconos de herramientas de arriba las apaga todas.": "Turn one off and that tool only shows the face. The Tool icons switch above turns all of them off.",
+ "Leyendo la pantalla": "Reading the screen",
+ "Franja inferior:": "Bottom strip:",
+ "pulso de actividad. Una columna cada 5 segundos con chispas por cada llamada de herramienta: se ve de lejos si una sesion esta ocupada o atascada.": "activity heartbeat. One column per 5 seconds with a spark per tool call: you can tell from across the room if a session is busy or stuck.",
+ "Puntos arriba a la izquierda:": "Dots top left:",
+ "sub-agentes corriendo.": "running sub-agents.",
+ "Cuadrado arriba a la derecha:": "Square top right:",
+ "el build tras un push. Ambar parpadeando = ejecutandose, verde = paso, rojo = fallo.": "the build after a push. Blinking amber = running, green = passed, red = failed.",
+ "Gotas de sudor:": "Sweat drops:",
+ "la tarea lleva mucho tiempo en marcha.": "the task has been running a long time.",
+ "Saltando y saludando, con destellos amarillos:": "Jumping and waving, yellow flashes:",
+ "el agente te esta esperando. Interrumpe el reloj o el temporizador unos segundos y vuelve.": "the agent is waiting on you. It breaks through a clock or timer for a few seconds, then goes back.",
+ "Confeti:": "Confetti:",
+ "salio un push o se ejecutaron tests.": "a push went out or tests ran.",
+ "Un numero grande sobre una barra:": "A big number over a bar:",
+ "resultados de tests.": "test results.",
+ "Glitch:": "Glitch:",
+ "fallo una herramienta.": "a tool failed.",
+ "Tablero:": "Scoreboard:",
+ "cada carita lleva una franja de color arriba que coincide con el color de su sesion en la lista de arriba.": "each small face has a coloured stripe on top matching its session in the list above.",
+ "Que puede hacer el agente": "What the agent may do",
+ "Estas reglas se aplican a las herramientas del agente y a los hooks automaticos de estado. Tus clics en este panel nunca se limitan. Una peticion bloqueada aparece en Actividad, y el agente recibe el motivo.": "These rules apply to the agent's tools and automatic status hooks. Your clicks in this panel are never limited. A blocked request shows up in Activity, and the agent gets the reason.",
+ "Interruptor general. Apagado significa que el agente y los hooks no pueden tocar la pantalla para nada.": "Master switch. Off means the agent and hooks cannot touch the screen at all.",
+ "Caras automaticas de estado": "Automatic status faces",
+ "Caras que siguen lo que hace el agente (pensando, trabajando, hecho, te necesita). Sin llamar a ninguna herramienta.": "Faces that follow what the agent is doing (thinking, working, done, needs you). Without calling any tool.",
+ "El agente puede ignorar una pantalla fijada": "The agent may ignore a pinned display",
+ "Normalmente fijar bloquea al agente por completo.": "Normally pinning blocks the agent completely.",
+ "Herramientas que el agente puede llamar": "Tools the agent may call",
+ "Caras que el agente puede mostrar": "Faces the agent may show",
+ "Apaga una cara y el agente ya no podra mostrarla (los hooks tambien la saltan).": "Turn a face off and the agent can no longer show it (hooks skip it too).",
+ "Limites": "Limits",
+ "Segundos minimos entre los cambios del agente": "Minimum seconds between agent changes",
+ "Mensaje con scroll mas largo (caracteres)": "Longest scroll message (characters)",
+ "Brillo minimo que el agente puede poner": "Minimum brightness the agent may set",
+ "Brillo maximo que el agente puede poner": "Maximum brightness the agent may set",
+ "Horas tranquilas": "Quiet hours",
+ "Bloquear al agente en estas horas": "Block the agent during these hours",
+ "La pantalla conserva lo que este mostrando.": "The screen keeps whatever it is showing.",
+ "Desde": "From",
+ "Hasta": "To",
+ "Caras del agente": "Agent faces",
+ "Pulsa una para mostrarla en el altavoz.": "Press one to show it on the speaker.",
+ "Mensaje con scroll": "Scroll message",
+ "Mensaje": "Message",
+ "Color": "Colour",
+ "Velocidad": "Speed",
+ "Lento": "Slow",
+ "Normal": "Normal",
+ "Rapido": "Fast",
+ "Mas rapido": "Faster",
+ "Mostrar": "Show",
+ "Se admiten letras, numeros y . ! ? : - + / _ , % ' ( ).": "Letters, numbers and . ! ? : - + / _ , % ' ( ) are supported.",
+ "Biblioteca": "Library",
+ "Las tuyas se envian al altavoz al instante (stream de frames). De la nube Divoom: clic en una tarjeta = importarla a tus piezas (luego editables); doble click = editar. Pixel Studio/Aseprite: exportan GIF -> Importar GIF.": "Yours stream to the speaker instantly. From the Divoom cloud: click a card = import it into your pieces (then editable); double click = edit. Pixel Studio/Aseprite export GIF -> Import GIF.",
+ "Fuente": "Source",
+ "Mis piezas": "My pieces",
+ "Nube Divoom": "Divoom cloud",
+ "Mi galeria (sin cuenta)": "My gallery (no account)",
+ "Mi galeria Divoom": "My Divoom gallery",
+ "EVO (memoria interna)": "EVO (internal memory)",
+ "Categoria": "Category",
+ "Refrescar": "Refresh",
+ "Clonar cara del engine...": "Clone an engine face...",
+ "Importar GIF": "Import GIF",
+ "Exportar GIF (seleccionado)": "Export GIF (selected)",
+ "Email Divoom": "Divoom email",
+ "Password": "Password",
+ "Conectar": "Connect",
+ "Desconectar": "Disconnect",
+ "Editor de frames": "Frame editor",
+ "Nombre": "Name",
+ "Delay ms": "Delay ms",
+ "+ anadir frame": "+ add frame",
+ "limpiar lienzo": "clear canvas",
+ "◀ mover": "◀ move",
+ "mover ▶": "move ▶",
+ "duplicar": "duplicate",
+ "borrar frame": "delete frame",
+ "Pinta y pulsa anadir (si hay un frame elegido, lo sustituye). Click en un mini-frame para elegirlo: el campo Delay cambia SU duracion al vuelo, y los botones de arriba lo mueven, duplican o borran. Guardar deja la animacion en la biblioteca y la envia al altavoz.": "Paint and press add (a selected frame gets replaced). Click a mini-frame to select it: the Delay field changes its duration live, and the buttons above move, duplicate or delete it. Save keeps it in the library and sends it to the speaker.",
+ "Guardar": "Save",
+ "Probar en el altavoz": "Try on the speaker",
+ "Memoria del EVO": "EVO memory",
+ "Los disenos que guardaste con la app del Pad viven en la memoria interna del altavoz: desde el PC": "The designs you saved with the phone app live in the speaker's internal memory: from the PC",
+ "no se pueden listar, editar ni borrar": "they cannot be listed, edited or deleted",
+ "(el protocolo del Timebox solo documenta escritura; gestionarlos es en la app). Aqui no hace falta boton: en la Biblioteca, Fuente →": "(the Timebox protocol is write-only; manage them in the app). No button needed here: in the Library, Source →",
+ "los pone y los alterna el solo.": "plays and cycles them on its own.",
+ "Pantallas integradas del propio altavoz.": "The speaker's own built-in screens.",
+ "Reloj": "Clock",
+ "Estilo": "Style",
+ "Hora": "Time",
+ "Tiempo": "Weather",
+ "Temperatura": "Temperature",
+ "Calendario": "Calendar",
+ "Mostrar reloj": "Show clock",
+ "Luz": "Light",
+ "Tipo": "Type",
+ "Mostrar luz": "Show light",
+ "Efectos": "Effects",
+ "Visualizador de musica": "Music visualizer",
+ "Reacciona al sonido que suena por el altavoz.": "Reacts to the sound playing through the speaker.",
+ "Marcador": "Scoreboard",
+ "Jugadores rojo y azul": "Red and blue players",
+ "Reiniciar": "Reset",
+ "Tiempo y hora": "Weather & time",
+ "Temperatura (C)": "Temperature (C)",
+ "Cielo": "Sky",
+ "Enviar tiempo": "Send weather",
+ "Sincronizar reloj con este PC": "Sync clock with this PC",
+ "Temporizador": "Timer",
+ "Pausa": "Pause",
+ "Parar": "Stop",
+ "Minutos": "Minutes",
+ "Etiqueta (opcional)": "Label (optional)",
+ "Iniciar cuenta atras": "Start countdown",
+ "Cronometro": "Stopwatch",
+ "La pantalla muestra minutos sobre segundos y una barra de progreso. Al terminar, la cara te saluda.": "The screen shows minutes over seconds and a progress bar. When it ends, the face greets you.",
+ "Medidor del sistema": "System gauge",
+ "Dos barras en pantalla: CPU arriba, memoria abajo. Verde, ambar, rojo.": "Two bars on screen: CPU on top, memory below. Green, amber, red.",
+ "Iniciar": "Start",
+ "Rotacion": "Rotation",
+ "Pasa solo por caras, mensajes y el medidor del sistema.": "It only cycles faces, messages and the system gauge.",
+ "Anadir paso": "Add step",
+ "Latencia de red": "Network latency",
+ "Un grafico de cuanto tarda una conexion a 1.1.1.1, lo mas reciente a la derecha. Verde es rapido, rojo lento; un punto rojo abajo significa que la sonda fallo.": "A chart of how long a connection to 1.1.1.1 takes, most recent on the right. Green is fast, red slow; a red dot at the bottom means the probe failed.",
+ "Bateria y disco": "Battery & disk",
+ "Dos barras: bateria arriba (se omite en un PC de sobremesa) y llenado del disco del sistema abajo. Cuanto mas lleno, mas rojo.": "Two bars: battery on top (omitted on a desktop PC) and system disk fill below. The fuller, the redder.",
+ "Sitios": "Sites",
+ "Un sitio cuenta como caido tras dos fallos seguidos. Entonces la pantalla parpadea con su nombre, y vuelve a verde cuando se recupera.": "A site counts as down after two consecutive failures. The screen then flashes with its name, and returns to green when it recovers.",
+ "Direccion": "Address",
+ "Anadir sitio": "Add site",
+ "Mostrar la rejilla en el altavoz": "Show the grid on the speaker",
+ "Parpadear cuando un sitio se caiga": "Flash when a site goes down",
+ "Comprobar cada": "Check every",
+ "segundos": "seconds",
+ "En el altavoz: un cuadrado por sitio, hasta 16. Verde: arriba; ambar: lento; rojo: caido; gris: esperando la primera comprobacion.": "On the speaker: one square per site, up to 16. Green: up; amber: slow; red: down; grey: awaiting the first check.",
+ "Enviar el tiempo real al altavoz": "Send live weather to the speaker",
+ "Se refresca cada 20 minutos. Solo van a Open-Meteo las coordenadas de la ciudad elegida, un servicio gratuito sin cuenta.": "Refreshes every 20 minutes. Only the coordinates of the chosen city go to Open-Meteo, a free service with no account.",
+ "Ciudad": "City",
+ "Buscar": "Search",
+ "Para verlo, usa Modos del altavoz, Reloj, y activa Tiempo y Temperatura.": "To see it, use Speaker modes > Clock, and enable Weather and Temperature.",
+ "Recordatorios": "Reminders",
+ "A la hora fijada la pantalla parpadea con un mensaje o una cara, y luego vuelve a lo que mostraba.": "At the set time the screen flashes with a message or a face, then goes back to what it showed.",
+ "Mensaje (o dejalo vacio para una cara)": "Message (or leave empty for a face)",
+ "Cara": "Face",
+ "Segundos": "Seconds",
+ "Anadir recordatorio": "Add reminder",
+ "Modo noche": "Night mode",
+ "Atenuar de noche": "Dim at night",
+ "Baja el brillo en esta franja horaria.": "Lowers brightness during this window.",
+ "Luz nocturna": "Night light",
+ "Luz calida de mesita": "Warm bedside light",
+ "El altavoz se convierte en lampara tenida dentro de la franja (o siempre). Pausa las caras mientras dura; se desvanece al encenderse.": "The speaker becomes a dim lamp inside the window (or always). It pauses faces while active; fades in when it starts.",
+ "Cuando": "When",
+ "En horario": "On schedule",
+ "Siempre": "Always",
+ "Color fijo": "Fixed colour",
+ "Efecto": "Effect",
+ "Fundido min": "Fade min",
+ "Ahorro: 0 trafico Bluetooth mientras esta encendida. Tambien por CLI:": "Saves: 0 Bluetooth traffic while it is on. Also via CLI:",
+ "Dormir cuando este inactivo": "Sleep when idle",
+ "Si una cara puesta por el agente pasa este tiempo sin cambios, aparece la cara dormida. Tu reloj, luz y temporizadores nunca se interrumpen. 0 lo apaga.": "If a face set by the agent stays unchanged this long, the sleeping face appears. Your clock, light and timers are never interrupted. 0 turns it off.",
+ "Altavoz": "Speaker",
+ "Direccion Bluetooth": "Bluetooth address",
+ "Canal serie": "Serial channel",
+ "Buscar mi altavoz": "Find my speaker",
+ "Reconectar": "Reconnect",
+ "El altavoz acepta un controlador a la vez. Cierra la app de Divoom del movil mientras esto este conectado.": "The speaker accepts one controller at a time. Close the Divoom phone app while this is connected.",
+ "Iniciar con Windows": "Start with Windows",
+ "Lanza el servicio en segundo plano al iniciar sesion, para que el altavoz este listo.": "Launches the background service at login so the speaker is ready.",
+ "Ajustar el reloj del altavoz al conectar": "Set the speaker clock on connect",
+ "Copia la hora de este PC cada vez que conecta.": "Copies this PC's time every time it connects.",
+ "Abrir este panel mas tarde": "Open this panel later",
+ "El servicio funciona en segundo plano sin ventana. Pon un icono donde puedas pulsarlo para volver aqui.": "The service runs in the background with no window. Put an icon where you can press it to come back.",
+ "Anadir acceso directo al escritorio": "Add a desktop shortcut",
+ "Anadir al menu Inicio": "Add to the Start menu",
+ "Servicio en segundo plano": "Background service",
+ "Mantiene el enlace Bluetooth. Pararlo libera el altavoz para la app del movil; se reinicia la proxima vez que el agente o este panel lo necesiten.": "Keeps the Bluetooth link alive. Stopping it frees the speaker for the phone app; it restarts the next time the agent or this panel needs it.",
+ "Detener servicio": "Stop service",
+ # dynamic strings (JS)
+ "No se puede contactar con el servicio": "Cannot reach the service",
+ "No se pudo guardar": "Could not save",
+ "Servicio detenido": "Service stopped",
+ "Servicio detenido. Cierra esta pestana.": "Service stopped. Close this tab.",
+ "Mostrando": "Showing",
+ "Borrar de la biblioteca": "Delete from library",
+ "no existe": "does not exist",
+ "Editando": "Editing",
+ "Elige antes un frame de la rejilla": "Select a frame from the strip first",
+ "Maximo 32 frames": "Maximum 32 frames",
+ "Falta nombre o frames": "Missing name or frames",
+ "Guardada:": "Saved:",
+ "Pinta al menos un frame": "Paint at least one frame",
+ "Esa cara no existe": "That face does not exist",
+ "Clonada como": "Cloned as",
+ "Importada:": "Imported:",
+ "Escribe el nombre de la arte a exportar": "Type the name of the piece to export",
+ "Descargado": "Downloaded",
+ "importando...": "importing...",
+ "en tu biblioteca ✓": "in your library ✓",
+ "fallo": "failed",
+ "no se pudo descargar": "could not download",
+ "Falta email o password": "Email or password missing",
+ "Conectado a Divoom": "Connected to Divoom",
+ "Cuenta conectada (descargas disponibles)": "Account connected (downloads available)",
+ "Sin cuenta: busqueda anonima OK, descargar pide conectar": "No account: anonymous search OK, downloading asks you to connect",
+ "Sin cuenta": "No account",
+ "Cargando...": "Loading...",
+ "disenos (clic = importar)": "designs (click = import)",
+ "los slots internos los gestiona la app del Pad; aqui solo mandamos \"ensenalos\"": "the phone app manages the internal slots; here we only send \"play them\"",
+ "Ver animaciones del EVO": "Play EVO animations",
+ "canal Animation (SPP)": "Animation channel (SPP)",
+ "Conectado a": "Connected to",
+ "Sin conexion": "Not connected",
+ "Servicio detenido, reintentando...": "Service stopped, retrying...",
+ "Pulsa una para mostrarla; doble click = editar": "Click to show; double click = edit",
+ "Buscar en la nube": "Search the cloud",
+ "Descargar e importar": "Download and import",
+ "No hay animaciones guardadas: pinta la primera, clona una del engine o importa un GIF.": "No saved animations yet: paint the first one, clone an engine face or import a GIF.",
+ "Aun no hay animaciones guardadas: pinta la primera, clona una del engine o importa un GIF.": "No saved animations yet: paint the first one, clone an engine face or import a GIF.",
+ "seleccionada, pero el tiempo esta apagado.": "selected, but weather is switched off.",
+ "Busca una ciudad para empezar.": "Search for a city to begin.",
+ "Obteniendo el tiempo de": "Getting the weather for",
+ "No se pudo obtener el tiempo": "Could not get the weather",
+ "(enviado al altavoz)": "(sent to the speaker)",
+}
+
+html = open("divosys/web/index.html", encoding="utf-8").read()
+blob = json.dumps(EN, ensure_ascii=False, separators=(",", ":"))
+block = ("""<script>
+/* i18n: ES is the source of truth; this dictionary enables EN live. */
+const I18N = %s;
+let LANG = localStorage.getItem('divo-lang') || ((navigator.language || 'es').startsWith('en') ? 'en' : 'es');
+const esMap = new Map();
+function T(s) { return LANG === 'en' ? (I18N[s] || s) : s; }
+function walk(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    const t = n.nodeValue;
+    if (!t || !t.trim()) continue;
+    if (LANG === 'en') {
+      const hit = I18N[t.trim()];
+      if (hit && !esMap.has(n)) { esMap.set(n, t); n.nodeValue = t.replace(t.trim(), hit); }
+    } else if (esMap.has(n)) { n.nodeValue = esMap.get(n); esMap.delete(n); }
+  }
+}
+function walkAttrs(root) {
+  if (root.nodeType !== 1) return;
+  for (const e of [root, ...root.querySelectorAll('[title],[placeholder],[aria-label]')]) {
+    for (const a of ['title', 'placeholder', 'aria-label']) {
+      const v = e.getAttribute && e.getAttribute(a);
+      if (!v) continue;
+      const k = a + ':' + v;
+      if (LANG === 'en' && I18N[v]) { if (!e.dataset[k]) e.dataset[k] = v; e.setAttribute(a, I18N[v]); }
+      else if (LANG === 'es' && e.dataset[k]) { e.setAttribute(a, e.dataset[k]); delete e.dataset[k]; }
+    }
+  }
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = T(document.title.replace(/ \\u00b7 (Panel|.*panel.*)$/m, ' · Panel'));
+  walk(document.body); walkAttrs(document.body);
+  const b = document.getElementById('langBtn');
+  if (b) b.textContent = LANG === 'en' ? 'ES' : 'EN';
+}
+let moPending = false;
+new MutationObserver(() => {
+  if (moPending) return; moPending = true;
+  queueMicrotask(() => { moPending = false; applyLang(); });
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
+function toggleLang() { LANG = LANG === 'en' ? 'es' : 'en'; localStorage.setItem('divo-lang', LANG); applyLang(); }
+</script>""" % blob) + "\n"
+
+m = re.search(r"(?s)<script>\n\"use strict\";", html)
+assert m, "no se encontro el script principal"
+html = html[:m.start()] + block + "<script>\n\"use strict\";" + html[m.end():]
+# boton en la cabecera
+html = html.replace('<button class="btn" id="themeBtn" aria-label="Cambiar entre tema claro y oscuro">Tema</button>',
+                    '<button class="btn" id="themeBtn" aria-label="Cambiar entre tema claro y oscuro">Tema</button>\n    <button class="btn" id="langBtn" aria-label="Switch language" onclick="toggleLang()">EN</button>')
+open("divosys/web/index.html", "w", encoding="utf-8").write(html)
+print("insertado OK, claves:", len(EN))

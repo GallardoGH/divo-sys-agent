@@ -1,24 +1,24 @@
-# TODO — divo-sys-agent (aplicacion)
+# TODO â€” divo-sys-agent (aplicacion)
 
 Roadmap del fork como aplicacion propia.rama de trabajo: `DESTROYER`; `main` = estable.
 
 ## Identidad y empaquetado
 - [x] Ventana nativa del panel: `divo.py gui` abre ventana WebView2 propia (`divosys/panel.py`, 26-11; fallback Edge/Chrome --app).
 - [x] Renombrado interno completo divo-sys -> **divo-sys-agent** (28-11): exe `divo-sys-agent.exe`, carpeta de datos
-  `%LOCALAPPDATA%\divo-sys-agent` (migración única desde la antigua en `install()`, la vieja se conserva como backup),
-  entrada de inicio `divo-sys-agent` (la antigua se borra al renombregar), clave de desinstalación, acceso directo
+  `%LOCALAPPDATA%\divo-sys-agent` (migraciÃ³n Ãºnica desde la antigua en `install()`, la vieja se conserva como backup),
+  entrada de inicio `divo-sys-agent` (la antigua se borra al renombregar), clave de desinstalaciÃ³n, acceso directo
   `divo-sys-agent.lnk`, registro MCP, server header, USAGE/mensajes. `contrib/cli` sigue reconociendo `divo-sys.exe`
   en hooks (retrocompatible). Version del fork: agent2. Tests 183 OK (+3 migracion).
 - [x] `divo.py install` desde el worktree runtime ya instala el exe renombrado y retira el viejo (pendiente: deploy en
   ZERO y ZERO-2, repuntar `ZERO EVO Panel.lnk`, actualizar scripts Zero-*.ps1 a la carpeta de datos nueva).
 - [ ] `divo-sys-agent-setup.exe` publicable: **el workflow de release (`.github/workflows/release.yml`) ya espera el
-  nombre nuevo**. Falta:push DESTROYER+main con OK de Chele, tag (p.ej. `v0.3.0-agent2`) y release en el fork
+  nombre nuevo**. Falta:push DESTROYER+main con OK del maintainer, tag (p.ej. `v0.3.0-agent2`) y release en el fork
   `GallardoGH/divo-sys-agent` (la release del fork se construye all; upstream no tiene nuestros cambios).
-  Nota: release.yml se disparaba por `release: published` — vale para el fork. Decidir Changelog del tag.
+  Nota: release.yml se disparaba por `release: published` â€” vale para el fork. Decidir Changelog del tag.
 
 ## Panel
-- [x] Identidad del fork en el panel: clave `agent` (migrada desde `claude`), `/api/agent` (alias `/api/claude`), textos es/en "el agente"; Claude solo como forma de payloads de hook (26-11). Pendiente retocar descripciones sueltas de paginas si algo chirria (cata por Chele).
-- [ ] Cata "Modos del altavoz" + animaciones de la comunidad: guia preparada en `docs/modos-altavoz.md` (tabla de modos nativos, como configurar cada uno, limitacion de un solo controlador BT para la app del movil, pipeline propio PNG/GIF→frames). Decision Chele tras la cata: que merece tarjeta rapida/rotacion y si se prueba el flujo app-movil.
+- [x] Identidad del fork en el panel: clave `agent` (migrada desde `claude`), `/api/agent` (alias `/api/claude`), textos es/en "el agente"; Claude solo como forma de payloads de hook (26-11). Pendiente retocar descripciones sueltas de paginas si algo chirria (cata por el maintainer).
+- [ ] Cata "Modos del altavoz" + animaciones de la comunidad: guia preparada en `docs/modos-altavoz.md` (tabla de modos nativos, como configurar cada uno, limitacion de un solo controlador BT para la app del movil, pipeline propio PNG/GIFâ†’frames). Decision del maintainer tras la cata: que merece tarjeta rapida/rotacion y si se prueba el flujo app-movil.
 - [ ] Tarjeta "Audio": exposicion de las palancas del pipeline de voz por altavoz (segmentacion en silencios, gaps, filtro, compresor, normalizacion, umbral de verificacion) + boton "test de audio" que mide el enlace y saca verde/rojo.
 - [ ] Selector de "agente" (OpenClaw principal, Opencode opcional; Claude Code queda fuera de la integracion por defecto, hooks off).
 
