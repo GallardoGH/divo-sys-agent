@@ -278,13 +278,23 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
     <section id="tab-arts" hidden>
       <h2>Animaciones</h2>
       <div class="grid">
-        <div class="card stack"><h3>Biblioteca del agente</h3>
-          <p class="muted small" style="margin:0">Se envian al altavoz al instante (stream de frames, no ocupan la memoria interna del EVO). Pulsa una tarjeta para mostrarla; doble click = editarla.</p>
-          <div class="row" style="gap:6px;margin-bottom:6px">
+        <div class="card stack" id="dvCard"><h3>Biblioteca</h3>
+          <p class="muted small" style="margin:0">Las tuyas se envian al altavoz al instante (stream de frames). De la nube Divoom: clic en una tarjeta = importarla a tus piezas (luego editables); doble click = editar. Pixel Studio/Aseprite: exportan GIF -&gt; Importar GIF.</p>
+          <div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap">
+            <label class="field">Fuente<select id="srcSel"><option value="local">Mis piezas</option><option value="community">Nube Divoom</option><option value="mine" id="srcMine" disabled>Mi galeria (sin cuenta)</option></select></label>
+            <label class="field" id="catWrap" hidden>Categoria<select id="dvCat"><option>ANIMAL</option><option>CHARACTER</option><option>EMOJI</option><option>DAILY</option><option>NATURE</option><option>ICON</option><option>PATTERN</option><option>CREATIVE</option><option>FOOD</option><option>HUMAN</option><option>PLANT</option><option>SEASON</option><option>OTHERS</option></select></label>
+            <button class="btn" id="dvReload" hidden>Refrescar</button>
             <button class="btn" id="artClone" title="Copiar una cara/clima del engine a la biblioteca para editarla">Clonar cara del engine...</button>
             <button class="btn" id="artImport">Importar GIF</button>
             <input type="file" id="artFile" accept=".gif" hidden>
             <button class="btn" id="artExportSel" title="Exportar la ultima arte mostrada en el editor a GIF (para importarlo en la app del Pad)">Exportar GIF (seleccionado)</button>
+            <span class="muted small" id="dvStatus"></span>
+          </div>
+          <div class="row" id="dvAuthRow" hidden>
+            <label class="field" style="flex:1;min-width:150px">Email Divoom<input type="email" id="dvEmail" autocomplete="username"></label>
+            <label class="field" style="flex:1;min-width:120px">Password<input type="password" id="dvPass" autocomplete="current-password"></label>
+            <button class="btn primary" id="dvConnect" style="align-self:flex-end">Conectar</button>
+            <button class="btn" id="dvLogout" style="align-self:flex-end" hidden>Desconectar</button>
           </div>
           <div class="faces" id="artsGrid"></div>
         </div>
@@ -309,22 +319,6 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
             <button class="btn primary" id="artSave">Guardar</button>
             <button class="btn" id="artShow">Probar en el altavoz</button>
           </div>
-        </div>
-        <div class="card stack" id="dvCard"><h3>Nube Divoom (comunidad)</h3>
-          <p class="muted small" style="margin:0">Busca en la galeria oficial y trae los disenos a tu biblioteca (luego editables y enviables al EVO). Ver listas no necesita cuenta; <b>descargar</b> necesita tu usuario Divoom (se guarda solo el hash del password, en local). Pixel Studio/Aseprite: exporta sus animaciones a GIF y usa Importar GIF arriba.</p>
-          <div class="row" id="dvAuthRow">
-            <label class="field" style="flex:1;min-width:150px">Email Divoom<input type="email" id="dvEmail" autocomplete="username"></label>
-            <label class="field" style="flex:1;min-width:120px">Password<input type="password" id="dvPass" autocomplete="current-password"></label>
-            <button class="btn primary" id="dvConnect" style="align-self:flex-end">Conectar</button>
-            <button class="btn" id="dvLogout" style="align-self:flex-end" hidden>Desconectar</button>
-          </div>
-          <div class="row">
-            <label class="field">Categoria<select id="dvCat"><option>ANIMAL</option><option>CHARACTER</option><option>EMOJI</option><option>DAILY</option><option>NATURE</option><option>ICON</option><option>PATTERN</option><option>CREATIVE</option><option>FOOD</option><option>HUMAN</option><option>PLANT</option><option>SEASON</option><option>OTHERS</option></select></label>
-            <button class="btn primary" id="dvSearch">Buscar en la nube</button>
-            <button class="btn" id="dvMine" hidden>Mi galeria Divoom</button>
-            <span class="muted small" id="dvStatus"></span>
-          </div>
-          <div class="faces" id="dvGrid"></div>
         </div>
         <div class="card stack"><h3>Memoria del EVO (disenos de la app Divoom)</h3>
           <p class="muted small" style="margin:0">El boton pone el altavoz en su canal de animaciones guardadas y las va alternando el solo. Desde el PC <b>no se pueden listar, editar ni borrar</b> los slots internos: el protocolo del Timebox solo documenta escritura. Gestionarlas (cuantas hay, cuales son, importar/exportar) se hace en la app del Pad 6; aqui solo mandamos "ensenalas".</p>
@@ -727,6 +721,7 @@ function renderArtFrames() {
 function redrawArt() { const cv = $('#artCanvasWrap canvas'); if (cv) drawLed(cv, artState.cur); renderArtFrames(); }
 function loadArts() {
   const grid = $('#artsGrid'); if (!grid) return Promise.resolve();
+  const sel = $('#srcSel'); if (sel && sel.value !== 'local') return Promise.resolve();  // la rejilla muestra otra fuente
   return api('/api/arts').then((m) => {
     const items = m.arts || [];
     if (!items.length) { grid.replaceChildren(el('p', { class: 'muted small' }, 'Aun no hay animaciones guardadas: pinta la primera, clona una del engine o importa un GIF.')); return; }
@@ -803,7 +798,7 @@ function buildArts() {
   loadArts(); buildCloud();
 }
 async function dvRender(items) {
-  $('#dvGrid').replaceChildren(...items.map((it) => {
+  $('#artsGrid').replaceChildren(...items.map((it) => {
     const b = el('button', { class: 'face', style: 'padding:8px', title: it.raw || '', onclick: async () => {
       b.disabled = true; b.querySelector('small').textContent = 'importando...';
       const fr = await api('/api/divoom', { op: 'fetch', id: it.id, name: it.name });
@@ -818,6 +813,13 @@ async function dvRender(items) {
     return b;
   }));
 }
+async function dvLoad(kind) {
+  $('#dvStatus').textContent = 'Cargando...';
+  const r = await api('/api/divoom', kind === 'mine' ? { op: 'mine', limit: 24 } : { op: 'search', category: $('#dvCat').value, limit: 12 });
+  const items = (r && r.items) || [];
+  $('#dvStatus').textContent = r && r.error ? r.error : items.length + ' disenos (clic = importar)';
+  dvRender(items);
+}
 function dvChip(on) {
   const dot = $('#dvDot'), txt = $('#dvText');
   if (!dot) return;
@@ -829,7 +831,10 @@ function dvGo() {
   showTab('arts');
   const card = $('#dvCard');
   card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (!DV_LOGGED) { $('#dvEmail').focus(); }
+  if (!DV_LOGGED) {
+    $('#srcSel').value = 'community'; dvSource('community');
+    $('#dvAuthRow').hidden = false; $('#dvEmail').focus();
+  }
 }
 let DV_LOGGED = false;
 async function dvRefreshChip() {
@@ -838,15 +843,24 @@ async function dvRefreshChip() {
 function dvCloudUI(on) {
   DV_LOGGED = !!on;
   dvChip(on);
-  $('#dvMine').hidden = !on;
   $('#dvLogout').hidden = !on;
-  $('#dvAuthRow').hidden = !!on;
-  $('#dvStatus').textContent = on ? 'Cuenta conectada (descargas disponibles)' : 'Sin cuenta: busqueda anonima OK, descargar pide conectar';
+  const m = $('#srcMine'); m.disabled = !on; m.textContent = on ? 'Mi galeria Divoom' : 'Mi galeria (sin cuenta)';
+  dvSource($('#srcSel').value);
+}
+function dvSource(src) {
+  $('#catWrap').hidden = src !== 'community';
+  $('#dvReload').hidden = src === 'local';
+  $('#dvAuthRow').hidden = (DV_LOGGED || src !== 'community');
+  if (src === 'local') { $('#dvStatus').textContent = ''; loadArts(); }
+  else dvLoad(src);
 }
 async function buildCloud() {
   const chip = $('#dvText');
   chip.onclick = () => { if (!DV_LOGGED) dvGo(); };
   chip.onkeydown = (e) => { if (!DV_LOGGED && (e.key === 'Enter' || e.key === ' ')) dvGo(); };
+  $('#srcSel').onchange = (e) => dvSource(e.target.value);
+  $('#dvReload').onclick = () => dvLoad($('#srcSel').value);
+  $('#dvCat').onchange = () => { if ($('#srcSel').value === 'community') dvLoad('community'); };
   const st = await api('/api/divoom');
   dvCloudUI(st.logged_in);
   $('#dvConnect').onclick = async () => {
@@ -856,20 +870,6 @@ async function buildCloud() {
     if (r.ok) { toast('Conectado a Divoom'); $('#dvPass').value = ''; dvCloudUI(true); } else toast(r.error || 'fallo');
   };
   $('#dvLogout').onclick = async () => { await api('/api/divoom', { op: 'logout' }); dvCloudUI(false); $('#dvStatus').textContent = 'Sin cuenta'; };
-  $('#dvSearch').onclick = async () => {
-    $('#dvStatus').textContent = 'Buscando...';
-    const r = await api('/api/divoom', { op: 'search', category: $('#dvCat').value, limit: 12 });
-    const items = (r && r.items) || [];
-    $('#dvStatus').textContent = r && r.error ? r.error : items.length + ' disenos';
-    dvRender(items);
-  };
-  $('#dvMine').onclick = async () => {
-    $('#dvStatus').textContent = 'Leyendo tu galeria...';
-    const r = await api('/api/divoom', { op: 'mine', limit: 24 });
-    const items = (r && r.items) || [];
-    $('#dvStatus').textContent = r && r.error ? r.error : items.length + ' subidos por ti (clic = importar)';
-    dvRender(items);
-  };
 }
 
 /* ---- modes ---- */
