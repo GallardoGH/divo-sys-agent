@@ -281,7 +281,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
         <div class="card stack" id="dvCard"><h3>Biblioteca</h3>
           <p class="muted small" style="margin:0">Las tuyas se envian al altavoz al instante (stream de frames). De la nube Divoom: clic en una tarjeta = importarla a tus piezas (luego editables); doble click = editar. Pixel Studio/Aseprite: exportan GIF -&gt; Importar GIF.</p>
           <div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap">
-            <label class="field">Fuente<select id="srcSel"><option value="local">Mis piezas</option><option value="community">Nube Divoom</option><option value="mine" id="srcMine" disabled>Mi galeria (sin cuenta)</option></select></label>
+            <label class="field">Fuente<select id="srcSel"><option value="local">Mis piezas</option><option value="community">Nube Divoom</option><option value="mine" id="srcMine" disabled>Mi galeria (sin cuenta)</option><option value="evo">EVO (memoria interna)</option></select></label>
             <label class="field" id="catWrap" hidden>Categoria<select id="dvCat"><option>ANIMAL</option><option>CHARACTER</option><option>EMOJI</option><option>DAILY</option><option>NATURE</option><option>ICON</option><option>PATTERN</option><option>CREATIVE</option><option>FOOD</option><option>HUMAN</option><option>PLANT</option><option>SEASON</option><option>OTHERS</option></select></label>
             <button class="btn" id="dvReload" hidden>Refrescar</button>
             <button class="btn" id="artClone" title="Copiar una cara/clima del engine a la biblioteca para editarla">Clonar cara del engine...</button>
@@ -326,9 +326,8 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
             <button class="btn" id="artShow">Probar en el altavoz</button>
           </div>
         </div>
-        <div class="card stack"><h3>Memoria del EVO (disenos de la app Divoom)</h3>
-          <p class="muted small" style="margin:0">El boton pone el altavoz en su canal de animaciones guardadas y las va alternando el solo. Desde el PC <b>no se pueden listar, editar ni borrar</b> los slots internos: el protocolo del Timebox solo documenta escritura. Gestionarlas (cuantas hay, cuales son, importar/exportar) se hace en la app del Pad 6; aqui solo mandamos "ensenalas".</p>
-          <div class="row"><button class="btn primary" id="evoAnim">Ver animaciones del EVO</button></div>
+        <div class="card stack"><h3>Memoria del EVO</h3>
+          <p class="muted small" style="margin:0">Los disenos que guardaste con la app del Pad viven en la memoria interna del altavoz: desde el PC <b>no se pueden listar, editar ni borrar</b> (el protocolo del Timebox solo documenta escritura; gestionarlos es en la app). Aqui no hace falta boton: en la Biblioteca, Fuente → <b>EVO (memoria interna)</b> los pone y los alterna el solo.</p>
         </div>
       </div>
     </section>
@@ -837,7 +836,6 @@ function buildArts() {
     document.body.appendChild(a); a.click(); a.remove();
     toast('Descargado ' + r.file);
   };
-  const eb = $('#evoAnim'); if (eb) eb.onclick = () => cmd({ cmd: 'mode', mode: 'anim' });
   loadArts(); buildCloud();
 }
 async function dvRender(items) {
@@ -891,7 +889,7 @@ function dvCloudUI(on) {
 }
 function dvSource(src) {
   $('#catWrap').hidden = src !== 'community';
-  $('#dvReload').hidden = src === 'local';
+  $('#dvReload').hidden = (src === 'local' || src === 'evo');
   const showForm = src === 'community' && !DV_LOGGED;
   $('#dvEmailWrap').hidden = !showForm;
   $('#dvPassWrap').hidden = !showForm;
@@ -899,6 +897,12 @@ function dvSource(src) {
   $('#dvLogout').hidden = !(src === 'community' && DV_LOGGED);
   $('#dvAuthRow').hidden = src !== 'community';
   if (src === 'local') { $('#dvStatus').textContent = ''; loadArts(); }
+  else if (src === 'evo') {
+    $('#dvStatus').textContent = 'los slots internos los gestiona la app del Pad; aqui solo mandamos "ensenalos"';
+    $('#artsGrid').replaceChildren(el('button', { class: 'face', style: 'padding:18px', onclick: () => cmd({ cmd: 'mode', mode: 'anim' }) },
+      el('div', { style: 'width:96px;height:96px;border-radius:6px;display:grid;place-items:center;background:var(--panel)', class: 'muted' }, '▶'),
+      el('b', {}, 'Ver animaciones del EVO'), el('small', {}, 'canal Animation (SPP)')));
+  }
   else dvLoad(src);
 }
 async function buildCloud() {
