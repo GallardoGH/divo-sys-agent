@@ -530,20 +530,23 @@ function walkAttrs(root) {
   }
 }
 const TITLE_ES = document.title;
+let mo = null, moPending = false;
 function applyLang() {
+  if (!mo) return;
+  mo.disconnect();  // our own writes must never retrigger the observer (infinite loop -> blank page)
   try {
     document.documentElement.lang = LANG;
     document.title = LANG === 'en' ? (I18N[TITLE_ES] || TITLE_ES) : TITLE_ES;
     walk(document.body); walkAttrs(document.body);
     const b = document.getElementById('langBtn');
-    if (b) b.textContent = LANG === 'en' ? 'ES' : 'EN';
+    if (b && b.textContent !== (LANG === 'en' ? 'ES' : 'EN')) b.textContent = LANG === 'en' ? 'ES' : 'EN';
   } catch (err) { /* i18n never breaks the panel */ }
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
 }
-let moPending = false;
-new MutationObserver(() => {
+mo = new MutationObserver(() => {
   if (moPending) return; moPending = true;
-  queueMicrotask(() => { moPending = false; try { applyLang(); } catch (e) {} });
-}).observe(document.body, { childList: true, subtree: true, characterData: true });
+  queueMicrotask(() => { moPending = false; applyLang(); });
+});
 function toggleLang() { LANG = LANG === 'en' ? 'es' : 'en'; localStorage.setItem('divo-lang', LANG); applyLang(); }
 </script>
 <script>
