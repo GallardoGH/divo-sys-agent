@@ -1,4 +1,9 @@
-"""The app icon, drawn from the idle face. Standard library only: a small PNG encoder inside an ICO container."""
+"""The app icon: the idle face on a dark rounded LED-panel tile.
+
+Standard library only: a small PNG encoder inside an ICO container. The tile (vertical
+gradient #1d1916 -> #0b0907, rounded transparent corners) is what Explorer, the taskbar
+and the window show; the face keeps its own colours on top.
+"""
 import struct
 import zlib
 from pathlib import Path
@@ -6,28 +11,26 @@ from pathlib import Path
 from . import faces
 
 SIZES = (16, 32, 48, 64, 256)  # each is an exact multiple of the 16-pixel face, so it stays crisp
+TOP = (29, 25, 22)      # tile gradient, top
+BOTTOM = (11, 9, 7)     # tile gradient, bottom
+
+# corner pixels made transparent for the rounded look (radius 2 on the 16 px grid)
+CUT = {(0, 0), (1, 0), (2, 0), (0, 1), (0, 2), (1, 0),
+       (15, 0), (14, 0), (13, 0), (15, 1), (15, 2),
+       (0, 15), (0, 14), (0, 13), (1, 15), (2, 15),
+       (15, 15), (14, 15), (13, 15), (15, 14), (15, 13)}
 
 
-def _transparent_outside(px):
-    """Indexes of black pixels connected to the border. Black pixels inside the face (the eyes) stay opaque."""
-    outside, todo = set(), []
-    for i in range(16):
-        todo += [i, 15 * 16 + i, i * 16, i * 16 + 15]
-    while todo:
-        n = todo.pop()
-        if n in outside or tuple(px[n]) != (0, 0, 0):
-            continue
-        outside.add(n)
-        x, y = n % 16, n // 16
-        if x > 0:
-            todo.append(n - 1)
-        if x < 15:
-            todo.append(n + 1)
-        if y > 0:
-            todo.append(n - 16)
-        if y < 15:
-            todo.append(n + 16)
-    return outside
+def tile_px(px):
+    """idle face pixels -> icon pixels: black becomes the gradient tile, the face keeps its colours."""
+    out = []
+    for y in range(16):
+        t = y / 15.0
+        bg = tuple(round(a + (b - a) * t) for a, b in zip(TOP, BOTTOM))
+        for x in range(16):
+            p = px[y * 16 + x]
+            out.append(p if p != (0, 0, 0) else bg)
+    return out
 
 
 def _png(size, px, clear):
@@ -36,9 +39,9 @@ def _png(size, px, clear):
     for y in range(size):
         row = bytearray([0])  # filter type: none
         for x in range(size):
-            i = (y // scale) * 16 + (x // scale)
-            r, g, b = px[i]
-            row += bytes((r, g, b, 0 if i in clear else 255))
+            gy, gx = y // scale, x // scale
+            r, g, b = px[gy * 16 + gx]
+            row += bytes((r, g, b, 0 if (gx, gy) in clear else 255))
         rows.append(bytes(row))
 
     def chunk(kind, data):
@@ -50,15 +53,13 @@ def _png(size, px, clear):
 
 def png_images():
     """[(size, png bytes)] for every icon size."""
-    px = faces.FACES["idle"][0][0]
-    clear = _transparent_outside(px)
-    return [(s, _png(s, px, clear)) for s in SIZES]
+    px = tile_px(faces.FACES["idle"][0][0])
+    return [(s, _png(s, px, CUT)) for s in SIZES]
 
 
 def ico_bytes():
-    px = faces.FACES["idle"][0][0]
-    clear = _transparent_outside(px)
-    images = [_png(s, px, clear) for s in SIZES]
+    px = tile_px(faces.FACES["idle"][0][0])
+    images = [_png(s, px, CUT) for s in SIZES]
     out = struct.pack("<HHH", 0, 1, len(images))
     offset = 6 + 16 * len(images)
     for size, data in zip(SIZES, images):
@@ -81,8 +82,7 @@ def bmp_ico_bytes():
     System.Drawing.Icon cannot resize a PNG-compressed 256 frame (pywebview sets the window
     icon through it and crashes the whole process trying). Plain DIB frames load everywhere.
     """
-    px = faces.FACES["idle"][0][0]
-    clear = _transparent_outside(px)
+    px = tile_px(faces.FACES["idle"][0][0])
     frames = []
     for size in (32, 48):
         scale = size // 16
@@ -92,9 +92,9 @@ def bmp_ico_bytes():
             row = bytearray()
             mask = bytearray(stride)
             for x in range(size):
-                i = (y // scale) * 16 + (x // scale)
-                r, g, b = px[i]
-                on = i not in clear
+                gy, gx = y // scale, x // scale
+                r, g, b = px[gy * 16 + gx]
+                on = (gx, gy) not in CUT
                 row += bytes((b, g, r, 255 if on else 0))
                 if not on:
                     mask[x // 8] |= 0x80 >> (x % 8)

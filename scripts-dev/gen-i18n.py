@@ -8,8 +8,8 @@ import json
 import re
 
 EN = {
- "ZERO EVO · Panel": "divo-sys · Panel",
- "ZERO EVO Panel": "divo-sys Panel",
+ "divo-sys · Panel": "divo-sys · Panel",
+ "divo-sys Panel": "divo-sys Panel",
  "Conectando": "Connecting",
  "Buscando el altavoz": "Looking for the speaker",
  "Nube: sin conexion": "Cloud: not connected",

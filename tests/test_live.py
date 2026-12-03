@@ -155,7 +155,7 @@ class SceneRender(unittest.TestCase):
         self.assertEqual(len(fresh), len(faces.FACES["attention"]))
         for px, _ in fresh:
             self.assertGreater(px.count((255, 179, 0)), 0)   # amber sparkles in every frame
-            self.assertIn((255, 255, 255), px)               # ZERO's white sclera is in every frame
+            self.assertIn((255, 255, 255), px)               # the white sclera is in every frame
 
     def test_an_old_nag_setting_is_ignored(self):
         merged = _merge(defaults(), {"scene": {"nag_after_s": 5}})

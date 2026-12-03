@@ -1,4 +1,4 @@
-"""ZERO custom faces (16x16) for the divo-sys fork.
+"""Custom faces (16x16) for the divo-sys fork.
 
 Identity: two 6x5 rounded white eyes low on the screen with a 2x2 pupil whose
 COLOUR marks the mood (cyan calm / amber thinking & attention / red error &

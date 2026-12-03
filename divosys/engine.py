@@ -41,7 +41,7 @@ class Engine:
         self.quit = threading.Event()
         self.reconnect_flag = False
         self.started = clock()
-        self.nlight_active = False          # night light (fork ZERO) state
+        self.nlight_active = False          # night light (fork) state
         self.nlight_until = 0.0
         self.nlight_fade_at = 0.0
         self.nlight_fade_step = 0
@@ -601,7 +601,7 @@ class Engine:
         else:
             raise ValueError(f"unknown scene action {action!r}")
 
-    # ---- night light (fork ZERO) --------------------------------------------------------
+    # ---- night light (fork) --------------------------------------------------------
     def _nightlight_request(self, req, source):
         """Enable/disable, or force on/off now. Options live in settings["nightlight"]."""
         action = req.get("action", "enable")

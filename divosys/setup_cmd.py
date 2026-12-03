@@ -126,7 +126,7 @@ def create_shortcut(where="desktop", folder=None):
         ico = icon.write_icon(DATA_DIR / (launch.APP_NAME + ".ico"))
         target, arguments = launch.windowless_python(), launch.quote(launch.entry_args()) + " gui"
         workdir = launch.CHECKOUT if launch.is_checkout() else Path.home()
-    script = shortcut_script(_FOLDERS[where], target, arguments, workdir, ico, "Open the ZERO EVO control panel", folder)
+    script = shortcut_script(_FOLDERS[where], target, arguments, workdir, ico, "Open the divo-sys control panel", folder)
     done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
                           text=True, timeout=30, creationflags=0x08000000)
     lines = done.stdout.strip().splitlines()

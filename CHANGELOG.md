@@ -1,5 +1,14 @@
 # Changelog
 
+## agent4 - 2026-12-03 (unreleased)
+- Divoom cloud integration in the panel (anonymous search + previews, user login stored locally as md5 only, My gallery, import to library).
+- Editable animation library: clone engine faces, GIF import/export, frame editor (move/duplicate/delete/per-frame delay/rename).
+- Bilingual panel ES/EN with live toggle; stale-token auto-reload.
+- App icon redesign: face on a dark rounded tile, used in exe/shortcut/window/favicon/brand; window icon via WM_SETICON.
+- Panel visual refresh (Segoe UI Variable, translucent header, card shadows, pill nav).
+- Push hygiene: repo identity ZERO noreply, pre-commit hook blocking personal data and credentials.
+
+
 > Versiones X-agentN = este fork. Lo no listado aqui pertenece al historial de divo-sys (arriba).
 
 ## 0.3.0-agent1 (2026-11-22)

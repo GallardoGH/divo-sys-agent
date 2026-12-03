@@ -196,7 +196,7 @@ def _build():
 FACES = _build()
 MOODS = sorted(FACES)
 
-# ---- ZERO custom faces (fork GallardoGH) -------------------------------------------
+# ---- custom faces (fork) -------------------------------------------
 # Eyes 4x4 with 2x2 pupil, colour per mood, mouth below; replaces the brand set.
 # Revert: delete the two lines below (the originals stay in _build()).
 from . import zerofaces as _zerofaces  # noqa: E402

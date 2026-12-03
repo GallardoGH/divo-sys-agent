@@ -144,7 +144,7 @@ python divo.py text HELLO            scroll a message
 python divo.py status                what is connected and showing
 ```
 
-## Fork ZERO (GallardoGH/divo-sys-agent)
+## The fork (GallardoGH/divo-sys-agent)
 
 - **Night light (luz nocturna)**: `divo nightlight on|off|enable|disable` + tarjeta "Luz nocturna" en el panel. Franja horaria o permanente, color/estilo/brillo/fundido configurables (`settings.nightlight`), cero trafico BT mientras dura y pausa caras/escena; al salir de la franja vuelve sleep (noche) o idle.
 - Ramas: `main` = estable (la usa el runtime), `DESTROYER` = desarrollo del fork.
@@ -218,3 +218,5 @@ unit-tested against a port of that library's algorithm. Not affiliated with Divo
 
 [MIT](LICENSE)
 
+
+- **App icon & window chrome (03-12)**: the idle face sits on a dark rounded LED-panel tile (gradient, transparent corners) — stamped into the exe (Explorer, taskbar, Alt+Tab), used by the desktop/Start shortcut, shown as the favicon and brand mark in the panel, and applied to the window title bar via WM_SETICON (BMP-frames .ico, since LoadImageW rejects PNG-ICO frames). The panel title/brand is the neutral divo-sys Panel. CSS refresh: Segoe UI Variable, sticky translucent header, card shadows, pill navigation, hover states.
