@@ -567,6 +567,9 @@ async function api(path, body) {
     headers: { 'X-Divo': '1', 'Content-Type': 'application/json', 'X-Divo-Token': TOKEN },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  if (r.status === 403) {  // stale window after a daemon restart: the token is per-run
+    toast('Sesion caducada, recargando...'); setTimeout(() => location.reload(), 400); throw new Error('stale token');
+  }
   return r.json();
 }
 const cmd = async (req, quiet) => {
