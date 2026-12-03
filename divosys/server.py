@@ -15,6 +15,7 @@ from pathlib import Path
 
 from . import discover, faces, monitors, protocol, system
 from . import arts as _arts
+from . import cloud as _cloud
 from . import launch
 
 from .config import HOST, PORT  # noqa: F401
@@ -160,6 +161,8 @@ def make_server(engine, host=HOST, port=PORT, on_quit=None):
                 return self._send(200, meta())
             if path == "/api/arts":
                 return self._send(200, {"arts": _arts.catalog()})
+            if path == "/api/divoom":
+                return self._send(200, {"logged_in": _cloud.logged_in()})
             if path in ("/api/agent", "/api/claude"):  # read-only permission summary for the agent's status tool (old alias)
                 s = engine.settings.snapshot()["agent"]
                 st = engine.state(drain=False)
@@ -260,6 +263,23 @@ def make_server(engine, host=HOST, port=PORT, on_quit=None):
                     return self._send(400, {"error": "op invalida"})
                 except ValueError as e:
                     return self._send(200, {"ok": False, "error": str(e)})
+            if path == "/api/divoom":
+                op = body.get("op")
+                try:
+                    if op == "auth":
+                        return self._send(200, _cloud.auth(body.get("email", ""), body.get("password", "")))
+                    if op == "logout":
+                        return self._send(200, _cloud.logout())
+                    if op == "search":
+                        return self._send(200, _cloud.search(body.get("category", "ANIMAL"),
+                                                              int(body.get("limit", 12)), body.get("sort", "popular")))
+                    if op == "fetch":
+                        return self._send(200, _cloud.fetch(str(body.get("id", "")), str(body.get("name", ""))))
+                    return self._send(400, {"error": "op invalida"})
+                except ValueError as e:
+                    return self._send(200, {"ok": False, "error": str(e)})
+                except Exception as e:
+                    return self._send(200, {"ok": False, "error": f"{type(e).__name__}: {str(e)[:150]}"})
             if path == "/api/reconnect":
                 engine.request_reconnect()
                 return self._send(200, {"ok": True})

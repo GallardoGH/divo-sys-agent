@@ -310,6 +310,21 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
             <button class="btn" id="artShow">Probar en el altavoz</button>
           </div>
         </div>
+        <div class="card stack"><h3>Nube Divoom (comunidad)</h3>
+          <p class="muted small" style="margin:0">Busca en la galeria oficial y trae los disenos a tu biblioteca (luego editables y enviables al EVO). Ver listas no necesita cuenta; <b>descargar</b> necesita tu usuario Divoom (se guarda solo el hash del password, en local). Pixel Studio/Aseprite: exporta sus animaciones a GIF y usa Importar GIF arriba.</p>
+          <div class="row" id="dvAuthRow">
+            <label class="field" style="flex:1;min-width:150px">Email Divoom<input type="email" id="dvEmail" autocomplete="username"></label>
+            <label class="field" style="flex:1;min-width:120px">Password<input type="password" id="dvPass" autocomplete="current-password"></label>
+            <button class="btn primary" id="dvConnect" style="align-self:flex-end">Conectar</button>
+            <button class="btn" id="dvLogout" style="align-self:flex-end" hidden>Desconectar</button>
+          </div>
+          <div class="row">
+            <label class="field">Categoria<select id="dvCat"><option>ANIMAL</option><option>GAME</option><option>MOVIE</option><option>ART</option><option>MINI_GAME</option><option>OTHER</option></select></label>
+            <button class="btn primary" id="dvSearch">Buscar en la nube</button>
+            <span class="muted small" id="dvStatus"></span>
+          </div>
+          <div class="faces" id="dvGrid"></div>
+        </div>
         <div class="card stack"><h3>Memoria del EVO (disenos de la app Divoom)</h3>
           <p class="muted small" style="margin:0">El boton pone el altavoz en su canal de animaciones guardadas y las va alternando el solo. Desde el PC <b>no se pueden listar, editar ni borrar</b> los slots internos: el protocolo del Timebox solo documenta escritura. Gestionarlas (cuantas hay, cuales son, importar/exportar) se hace en la app del Pad 6; aqui solo mandamos "ensenalas".</p>
           <div class="row"><button class="btn primary" id="evoAnim">Ver animaciones del EVO</button></div>
@@ -784,7 +799,35 @@ function buildArts() {
     toast('Descargado ' + r.file);
   };
   const eb = $('#evoAnim'); if (eb) eb.onclick = () => cmd({ cmd: 'mode', mode: 'anim' });
-  loadArts();
+  loadArts(); buildCloud();
+}
+async function buildCloud() {
+  const st = await api('/api/divoom');
+  $('#dvLogout').hidden = !st.logged_in;
+  $('#dvStatus').textContent = st.logged_in ? 'Cuenta conectada (descargas disponibles)' : 'Sin cuenta: busqueda anonima OK, descargar pide conectar';
+  $('#dvConnect').onclick = async () => {
+    const email = $('#dvEmail').value.trim(), pass = $('#dvPass').value;
+    if (!email || !pass) return toast('Falta email o password');
+    const r = await api('/api/divoom', { op: 'auth', email, password: pass });
+    if (r.ok) { toast('Cuenta guardada (hash local)'); $('#dvPass').value = ''; $('#dvLogout').hidden = false; $('#dvStatus').textContent = 'Cuenta conectada (descargas disponibles)'; } else toast(r.error || 'fallo');
+  };
+  $('#dvLogout').onclick = async () => { await api('/api/divoom', { op: 'logout' }); $('#dvLogout').hidden = true; $('#dvStatus').textContent = 'Sin cuenta'; };
+  $('#dvSearch').onclick = async () => {
+    $('#dvStatus').textContent = 'Buscando...';
+    const r = await api('/api/divoom', { op: 'search', category: $('#dvCat').value, limit: 12 });
+    const items = (r && r.items) || [];
+    $('#dvStatus').textContent = r && r.error ? r.error : items.length + ' disenos';
+    $('#dvGrid').replaceChildren(...items.map((it) => {
+      const b = el('button', { class: 'face', style: 'padding:10px', title: it.raw || '', onclick: async () => {
+        b.disabled = true; b.querySelector('small').textContent = 'descargando...';
+        const fr = await api('/api/divoom', { op: 'fetch', id: it.id, name: it.name });
+        b.disabled = false;
+        if (fr.ok) { b.querySelector('small').textContent = 'en tu biblioteca'; toast('Importada: ' + (fr.name || it.name)); loadArts(); }
+        else { b.querySelector('small').textContent = 'fallo'; toast(fr.error || 'no se pudo descargar (pide cuenta)'); }
+      } }, el('b', {}, (it.raw || it.name || '').slice(0, 22)), el('small', {}, '#' + it.id + (it.type ? ' · tipo ' + it.type : '')));
+      return b;
+    }));
+  };
 }
 
 /* ---- modes ---- */
