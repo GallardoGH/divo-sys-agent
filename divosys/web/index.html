@@ -130,7 +130,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
 <header class="top">
   <div class="brand"><i></i>ZERO EVO Panel</div>
   <div class="now">
-    <canvas id="miniScreen" class="led" aria-hidden="true"></canvas>
+    <canvas id="miniScreen" class="led" aria-label="Copia en vivo de la pantalla del altavoz" aria-hidden="false"></canvas>
     <div class="txt">
       <div class="label" id="nowLabel">Conectando</div>
       <div class="muted" style="font-size:13px"><span class="dot" id="connDot"></span><span id="connText">Buscando el altavoz</span><wbr><span class="dot" id="dvDot"></span><span id="dvText" role="button" tabindex="0" title="Conectar con tu cuenta de la nube Divoom">Nube: sin conexion</span></div>
@@ -139,7 +139,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
   <div class="quick">
     <label class="row" style="gap:8px"><span class="switch"><input type="checkbox" role="switch" id="agentSwitch"><span></span></span> Control del agente</label>
     <label class="row" style="gap:8px"><span class="switch"><input type="checkbox" role="switch" id="pinSwitch"><span></span></span> Pin display</label>
-    <button class="btn" id="themeBtn" aria-label="Switch light or dark theme">Tema</button>
+    <button class="btn" id="themeBtn" aria-label="Cambiar entre tema claro y oscuro">Tema</button>
   </div>
 </header>
 
@@ -216,13 +216,13 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
       <div class="card"><h3>Iconos de herramientas</h3><p class="muted small">Si apagas una, esa herramienta muestra solo la cara. El interruptor de Iconos de herramientas de arriba las apaga todas.</p><div class="faces" id="glyphGallery"></div></div>
       <div class="card"><h3>Leyendo la pantalla</h3>
         <ul class="tips muted">
-          <li><b>Franja inferior:</b> activity heartbeat. One column per 5 seconds, a spark for each tool call, so you can see a busy or stalled session from across the room.</li>
-          <li><b>Puntos arriba a la izquierda:</b> running sub-agents.</li>
-          <li><b>Cuadrado arriba a la derecha:</b> the build after a push. Amber blinking is running, green passed, red failed.</li>
-          <li><b>Gotas de sudor:</b> the task has been running a long time.</li>
-          <li><b>Saltando y saludando, con destellos amarillos:</b> The agent is waiting on you. It breaks through a clock or timer for a few seconds, then goes back.</li>
-          <li><b>Confeti:</b> salio un push o se ejecutaron tests. <b>Un numero grande sobre una barra:</b> resultados de tests. <b>Glitch:</b> a tool failed.</li>
-          <li><b>Tablero:</b> each small face has a coloured stripe on top that matches the colour in the session list above.</li>
+          <li><b>Franja inferior:</b> pulso de actividad. Una columna cada 5 segundos con chispas por cada llamada de herramienta: se ve de lejos si una sesion esta ocupada o atascada.</li>
+          <li><b>Puntos arriba a la izquierda:</b> sub-agentes corriendo.</li>
+          <li><b>Cuadrado arriba a la derecha:</b> el build tras un push. Ambar parpadeando = ejecutandose, verde = paso, rojo = fallo.</li>
+          <li><b>Gotas de sudor:</b> la tarea lleva mucho tiempo en marcha.</li>
+          <li><b>Saltando y saludando, con destellos amarillos:</b> el agente te esta esperando. Interrumpe el reloj o el temporizador unos segundos y vuelve.</li>
+          <li><b>Confeti:</b> salio un push o se ejecutaron tests. <b>Un numero grande sobre una barra:</b> resultados de tests. <b>Glitch:</b> fallo una herramienta.</li>
+          <li><b>Tablero:</b> cada carita lleva una franja de color arriba que coincide con el color de su sesion en la lista de arriba.</li>
         </ul></div>
     </section>
 
@@ -412,7 +412,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
           <label class="field" style="flex:1;min-width:200px">Direccion<input type="text" id="siteUrl" placeholder="https://example.com"></label>
           <button class="btn primary" id="siteAdd">Anadir sitio</button></div>
         <div class="row"><button class="btn" id="monStart">Mostrar la rejilla en el altavoz</button><button class="btn" id="monStop">Parar</button>
-          <label class="row" style="gap:8px"><span class="switch"><input type="checkbox" role="switch" data-set="monitors.alert" aria-label="Parpadear cuando un sitio se caiga"><span></span></span> Flash when a site goes down</label>
+          <label class="row" style="gap:8px"><span class="switch"><input type="checkbox" role="switch" data-set="monitors.alert" aria-label="Parpadear cuando un sitio se caiga"><span></span></span> Parpadear cuando un sitio se caiga</label>
           <label class="field" style="flex-direction:row;align-items:center;gap:8px">Comprobar cada<input type="number" min="10" max="3600" data-set="monitors.interval_s" style="width:80px">segundos</label></div>
         <p class="muted small" style="margin:0">En el altavoz: un cuadrado por sitio, hasta 16. Verde: arriba; ambar: lento; rojo: caido; gris: esperando la primera comprobacion.</p>
       </div>
@@ -1106,8 +1106,8 @@ function renderMonitors() {
         el('button', { class: 'btn', onclick: () => saveSettings({ monitors: { items: items.filter((x) => x.id !== it.id) } }) }, 'Remove')));
   }) : [el('div', { class: 'empty' }, 'No hay sitios todavia. Anade uno abajo.')]);
   const w = STATE && STATE.weather, cfg = SETTINGS.weather;
-  $('#wxNow').textContent = !cfg.enabled ? (cfg.city ? cfg.city + ' is chosen, but weather is switched off.' : 'Busca una ciudad para empezar.')
-    : !w ? 'Obteniendo el tiempo de ' + cfg.city : w.error ? 'No se pudo obtener el tiempo (' + w.error + ')' : cfg.city + ': ' + w.temp + '°C, ' + w.sky + ' (sent to the speaker)';
+  $('#wxNow').textContent = !cfg.enabled ? (cfg.city ? cfg.city + ' seleccionada, pero el tiempo esta apagado.' : 'Busca una ciudad para empezar.')
+    : !w ? 'Obteniendo el tiempo de ' + cfg.city : w.error ? 'No se pudo obtener el tiempo (' + w.error + ')' : cfg.city + ': ' + w.temp + '°C, ' + w.sky + ' (enviado al altavoz)';
 }
 
 /* ---- boot ---- */
