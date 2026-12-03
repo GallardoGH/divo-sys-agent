@@ -312,7 +312,13 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
                 <button class="btn" id="artAdd">+ anadir frame</button>
                 <button class="btn danger" id="artClearFrame">limpiar lienzo</button>
               </div>
-              <p class="muted small" style="margin:0">Pinta, anade el frame, cambia la rejilla y repite. Click en un mini-frame para editarlo (sus cambios sustituyen a ese frame al volver a anadir).</p>
+              <div class="row" style="gap:6px">
+                <button class="btn" id="artMoveL" title="Mover el frame seleccionado una posicion atras">◀ mover</button>
+                <button class="btn" id="artMoveR" title="Mover el frame seleccionado una posicion adelante">mover ▶</button>
+                <button class="btn" id="artDup" title="Copiar el frame seleccionado justo despues">duplicar</button>
+                <button class="btn danger" id="artDel" title="Quitar el frame seleccionado">borrar frame</button>
+              </div>
+              <p class="muted small" style="margin:0">Pinta y pulsa anadir (si hay un frame elegido, lo sustituye). Click en un mini-frame para elegirlo: el campo Delay cambia SU duracion al vuelo, y los botones de arriba lo mueven, duplican o borran. Guardar deja la animacion en la biblioteca y la envia al altavoz.</p>
             </div>
           </div>
           <div class="row" style="gap:8px">
@@ -713,7 +719,9 @@ function artCanvas16(size) {
 function renderArtFrames() {
   $('#artFrames').replaceChildren(...artState.frames.map((f, i) => {
     const c = ledCanvas(34); drawLed(c, f.hex);
-    const b = el('button', { class: 'face', style: 'padding:6px', onclick: () => { artState.sel = i; artState.cur = f.hex; redrawArt(); } }, c, el('small', {}, String(i + 1)));
+    const b = el('button', { class: 'face', style: 'padding:6px', onclick: () => {
+      artState.sel = i; artState.cur = f.hex; $('#artDelay').value = f.delay; redrawArt();
+    } }, c, el('small', {}, String(i + 1)));
     if (i === artState.sel) b.style.outline = '2px solid var(--accent)';
     return b;
   }));
@@ -739,8 +747,10 @@ async function loadArtIntoEditor(name) {
   const r = await api('/api/arts', { op: 'get', name });
   if (!r.ok || !r.art) return toast('no existe');
   artState.frames = r.art.frames.map((f) => ({ hex: f.hex, delay: f.delay }));
-  artState.sel = 0; artState.cur = artState.frames[0].hex;
+  artState.sel = 0; artState.cur = artState.frames[0].hex; artState.notes = r.art.notes || '';
+  artState.loadedName = r.art.name;
   $('#artName').value = r.art.name;
+  $('#artDelay').value = artState.frames[0].delay;
   redrawArt();
   toast('Editando ' + r.art.name);
 }
@@ -754,11 +764,44 @@ function buildArts() {
     artState.sel = artState.frames.length - 1; renderArtFrames();
   };
   $('#artClearFrame').onclick = () => { artState.cur = '00'.repeat(768); drawLed($('#artCanvasWrap canvas'), artState.cur); };
+  // seleccion = delay en vivo + reorden (03-12)
+  $('#artDelay').onchange = () => {
+    if (artState.sel >= 0 && artState.frames[artState.sel]) {
+      artState.frames[artState.sel].delay = Math.max(50, Math.min(5000, Number($('#artDelay').value) || 300));
+      renderArtFrames();
+    }
+  };
+  function artSwap(i, j) {
+    if (i < 0 || j < 0 || i >= artState.frames.length || j >= artState.frames.length) return;
+    const t = artState.frames[i]; artState.frames[i] = artState.frames[j]; artState.frames[j] = t;
+    artState.sel = j; renderArtFrames();
+  }
+  $('#artMoveL').onclick = () => artSwap(artState.sel, artState.sel - 1);
+  $('#artMoveR').onclick = () => artSwap(artState.sel, artState.sel + 1);
+  $('#artDup').onclick = () => {
+    if (artState.sel < 0 || artState.sel >= artState.frames.length) return toast('Elige antes un frame de la rejilla');
+    if (artState.frames.length >= 32) return toast('Maximo 32 frames');
+    const src = artState.frames[artState.sel];
+    artState.frames.splice(artState.sel + 1, 0, { hex: src.hex, delay: src.delay });
+    artState.sel += 1; renderArtFrames();
+  };
+  $('#artDel').onclick = () => {
+    if (artState.sel < 0 || artState.sel >= artState.frames.length) return toast('Elige antes un frame de la rejilla');
+    if (!artState.frames.length) return;
+    artState.frames.splice(artState.sel, 1);
+    artState.sel = Math.min(artState.sel, artState.frames.length - 1);
+    if (artState.sel >= 0) { artState.cur = artState.frames[artState.sel].hex; $('#artDelay').value = artState.frames[artState.sel].delay; }
+    redrawArt();
+  };
   $('#artSave').onclick = () => {
     const name = $('#artName').value.trim();
     if (!name || !artState.frames.length) return toast('Falta nombre o frames');
-    api('/api/arts', { op: 'put', name, frames: artState.frames, notes: '' }).then((r) => {
-      if (r.ok) { toast('Guardada: ' + name); loadArts(); } else toast(r.error || 'fallo al guardar');
+    api('/api/arts', { op: 'put', name, frames: artState.frames, notes: artState.notes || '' }).then(async (r) => {
+      if (r.ok) {
+        if (artState.loadedName && artState.loadedName !== name) { await api('/api/arts', { op: 'delete', name: artState.loadedName }); }  // renombrar
+        artState.loadedName = name;
+        toast('Guardada: ' + name + ' (' + artState.frames.length + ' frames)'); artState.dirty = false; loadArts(); cmd({ cmd: 'frames', frames: artState.frames.map((f) => ({ px: hexToPx(f.hex), delay: f.delay })) });
+      } else toast(r.error || 'fallo al guardar');
     });
   };
   $('#artShow').onclick = () => {
