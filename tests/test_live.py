@@ -524,8 +524,8 @@ class FaceDesign(unittest.TestCase):
     def test_eyes_4x4_pupil_2x2_all_moods(self):
         # the fork's identity: white 4x4 eyes with a coloured 2x2 pupil (except splash)
         for mood, frames in faces.FACES.items():
-            if mood in ("splash",):
-                continue
+            if mood in ("splash",) or mood.startswith("wx_"):
+                continue  # weather faces are pictures, they don't have eyes
             px = frames[0][0]
             if mood == "sleep":                                       # eyes shut: dim lids, not white sclera
                 self.assertGreater(sum(1 for p in px if p == (120, 120, 120)), 8, mood)
