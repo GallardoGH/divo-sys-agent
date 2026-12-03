@@ -1,5 +1,8 @@
 """Biblioteca de animaciones propia (forro del panel): master en DATA_DIR/arts.json.
 
+Fase 4 (03-12): clonar desde moods del engine (wx_ -> editable), importar GIF (Pillow),
+exportar GIF. Formato interno: hex = 1536 chars (256 px RRGGBB).
+
 Cada arte: {name, frames:[{hex: 1536 chars (256 px RGB), delay: ms}], notes}
 Se usa por el canal `frames` (stream 0x49, sin tocar la memoria del EVO) y lo gestiona
 la pestaia "Animaciones" del panel. La memoria del EVO (disenos de la app Divoom) NO se
@@ -93,3 +96,66 @@ def remove(name):
             return False
         save(keep)
     return True
+
+
+def px_to_hex(px):
+    """256 tuples (r,g,b) -> 1536 chars hex."""
+    out = []
+    for r, g, b in px:
+        out.append("%02x%02x%02x" % (int(r) & 255, int(g) & 255, int(b) & 255))
+    return "".join(out)
+
+
+def from_mood(mood, new_name=None):
+    """Clona una cara del engine (p.ej. wx_lluvia) a la biblioteca editable."""
+    from . import faces
+    if mood not in faces.FACES:
+        raise ValueError(f"mood desconocido {mood!r}")
+    frames = [{"hex": px_to_hex(px), "delay": max(50, min(5000, int(d)))} for px, d in faces.FACES[mood]]
+    return put(new_name or mood, frames, notes=f"clon de {mood}")
+
+
+def import_gif(name, raw, notes=""):
+    """Convierte bytes de un GIF/imagen animada a frames 16x16 (nearest, RGB)."""
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(raw))
+    frames = []
+    try:
+        while True:
+            rgb = im.convert("RGB").resize((16, 16), Image.NEAREST)
+            px = list(rgb.getdata())
+            if len(px) != 256:
+                raise ValueError("imagen sin 256 px tras redimensionar")
+            delay = int(im.info.get("duration") or 300)
+            frames.append({"hex": px_to_hex(px), "delay": max(50, min(5000, delay))})
+            if len(frames) >= MAX_FRAMES:
+                break
+            im.seek(im.tell() + 1)
+    except EOFError:
+        pass
+    if not frames:
+        raise ValueError("el fichero no tiene frames legibles")
+    return put(name, frames, notes=notes or "importado")
+
+
+def export_gif_b64(name):
+    """Devuelve (filename, b64) del GIF de una arte de la biblioteca."""
+    import base64
+    import io
+    from PIL import Image
+    it = get(name)
+    if not it:
+        raise ValueError("no existe")
+    imgs = []
+    durations = []
+    for fr in it["frames"]:
+        hx = fr["hex"]
+        px = [(int(hx[i:i+2], 16), int(hx[i+2:i+4], 16), int(hx[i+4:i+6], 16)) for i in range(0, 1536, 6)]
+        imgs.append(Image.new("RGB", (16, 16)))
+        imgs[-1].putdata(px)
+        durations.append(fr["delay"])
+    buf = io.BytesIO()
+    imgs[0].save(buf, format="GIF", save_all=True, append_images=imgs[1:],
+                 duration=durations, loop=0, disposal=2)
+    return f"{name}.gif", base64.b64encode(buf.getvalue()).decode()

@@ -246,6 +246,17 @@ def make_server(engine, host=HOST, port=PORT, on_quit=None):
                     if op == "get":
                         it = _arts.get(body.get("name", ""))
                         return self._send(200, {"ok": bool(it), "art": it})
+                    if op == "clone":
+                        item = _arts.from_mood(body.get("mood", ""), body.get("name") or None)
+                        return self._send(200, {"ok": True, "name": item["name"], "frames": len(item["frames"])})
+                    if op == "import":
+                        import base64 as _b64
+                        raw = _b64.b64decode(str(body.get("data_b64", ""))[:4_000_000])
+                        item = _arts.import_gif(body.get("name", ""), raw, body.get("notes", ""))
+                        return self._send(200, {"ok": True, "name": item["name"], "frames": len(item["frames"])})
+                    if op == "export":
+                        fname, b64 = _arts.export_gif_b64(body.get("name", ""))
+                        return self._send(200, {"ok": True, "file": fname, "data_b64": b64})
                     return self._send(400, {"error": "op invalida"})
                 except ValueError as e:
                     return self._send(200, {"ok": False, "error": str(e)})

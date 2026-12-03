@@ -279,7 +279,13 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
       <h2>Animaciones</h2>
       <div class="grid">
         <div class="card stack"><h3>Biblioteca del agente</h3>
-          <p class="muted small" style="margin:0">Se envian al altavoz al instante (stream de frames, no ocupan la memoria interna del EVO). Pulsa una tarjeta para mostrarla.</p>
+          <p class="muted small" style="margin:0">Se envian al altavoz al instante (stream de frames, no ocupan la memoria interna del EVO). Pulsa una tarjeta para mostrarla; doble click = editarla.</p>
+          <div class="row" style="gap:6px;margin-bottom:6px">
+            <button class="btn" id="artClone" title="Copiar una cara/clima del engine a la biblioteca para editarla">Clonar cara del engine...</button>
+            <button class="btn" id="artImport">Importar GIF</button>
+            <input type="file" id="artFile" accept=".gif" hidden>
+            <button class="btn" id="artExportSel" title="Exportar la ultima arte mostrada en el editor a GIF (para importarlo en la app del Pad)">Exportar GIF (seleccionado)</button>
+          </div>
           <div class="faces" id="artsGrid"></div>
         </div>
         <div class="card stack"><h3>Editor de frames</h3>
@@ -703,18 +709,29 @@ function renderArtFrames() {
   }));
 }
 function redrawArt() { const cv = $('#artCanvasWrap canvas'); if (cv) drawLed(cv, artState.cur); renderArtFrames(); }
-async function loadArts() {
-  const m = await api('/api/arts');
-  const grid = $('#artsGrid'); if (!grid) return;
-  const items = m.arts || [];
-  if (!items.length) { grid.replaceChildren(el('p', { class: 'muted small' }, 'Aun no hay animaciones guardadas: pinta la primera en el editor.')); return; }
-  grid.replaceChildren(...items.map((a) => {
-    const c = ledCanvas(64); new Player(c).play([{ hex: a.first, delay: a.delay }]);
-    const card = el('button', { class: 'face', title: a.notes || '', onclick: () => api('/api/arts', { op: 'show', name: a.name }).then((r) => { if (!r.ok) toast(r.error || 'fallo'); else { toast('Mostrando ' + a.name); refresh(); } }) },
-      c, el('b', {}, a.name), el('small', {}, a.frames + ' frames'));
-    const del = el('button', { class: 'btn danger', style: 'padding:2px 7px', title: 'Borrar de la biblioteca', onclick: (e) => { e.stopPropagation(); api('/api/arts', { op: 'delete', name: a.name }).then(loadArts); } }, 'x');
-    return el('div', { style: 'display:flex;gap:4px;align-items:flex-start' }, card, del);
-  }));
+function loadArts() {
+  const grid = $('#artsGrid'); if (!grid) return Promise.resolve();
+  return api('/api/arts').then((m) => {
+    const items = m.arts || [];
+    if (!items.length) { grid.replaceChildren(el('p', { class: 'muted small' }, 'Aun no hay animaciones guardadas: pinta la primera, clona una del engine o importa un GIF.')); return; }
+    grid.replaceChildren(...items.map((a) => {
+      const c = ledCanvas(64); new Player(c).play([{ hex: a.first, delay: a.delay }]);
+      const card = el('button', { class: 'face', title: a.notes || '', onclick: () => api('/api/arts', { op: 'show', name: a.name }).then((r) => { if (!r.ok) toast(r.error || 'fallo'); else { toast('Mostrando ' + a.name); refresh(); } }) },
+        c, el('b', {}, a.name), el('small', {}, a.frames + ' frames'));
+      card.addEventListener('dblclick', () => loadArtIntoEditor(a.name));
+      const del = el('button', { class: 'btn danger', style: 'padding:2px 7px', title: 'Borrar de la biblioteca', onclick: (e) => { e.stopPropagation(); api('/api/arts', { op: 'delete', name: a.name }).then(loadArts); } }, 'x');
+      return el('div', { style: 'display:flex;gap:4px;align-items:flex-start' }, card, del);
+    }));
+  });
+}
+async function loadArtIntoEditor(name) {
+  const r = await api('/api/arts', { op: 'get', name });
+  if (!r.ok || !r.art) return toast('no existe');
+  artState.frames = r.art.frames.map((f) => ({ hex: f.hex, delay: f.delay }));
+  artState.sel = 0; artState.cur = artState.frames[0].hex;
+  $('#artName').value = r.art.name;
+  redrawArt();
+  toast('Editando ' + r.art.name);
 }
 function buildArts() {
   $('#artPal').replaceChildren(...ART_PAL.map((col) => el('button', { class: 'chip', style: `border-left:14px solid ${col}`, 'aria-label': 'Color ' + col, onclick: () => { artState.pal = col; } }, '')));
@@ -736,6 +753,35 @@ function buildArts() {
   $('#artShow').onclick = () => {
     if (!artState.frames.length) return toast('Pinta al menos un frame');
     cmd({ cmd: 'frames', frames: artState.frames.map((f) => ({ px: hexToPx(f.hex), delay: f.delay })) });
+  };
+  // clonar cara del engine (wx_ y caras) a la biblioteca editable
+  $('#artClone').onclick = async () => {
+    const names = Object.keys(META.moods);
+    const name = prompt('Cara del engine a clonar (' + names.slice(0, 6).join(', ') + '...) \u00f1', 'wx_sol');
+    if (!name || !names.includes(name)) return toast('Esa cara no existe');
+    const r = await api('/api/arts', { op: 'clone', mood: name });
+    if (r.ok) { toast('Clonada como ' + r.name); loadArts(); } else toast(r.error || 'fallo');
+  };
+  // importar GIF -> biblioteca editable
+  $('#artImport').onclick = () => $('#artFile').click();
+  $('#artFile').onchange = async () => {
+    const file = $('#artFile').files[0]; if (!file) return;
+    const buf = await file.arrayBuffer();
+    let bin = ''; new Uint8Array(buf).forEach((b) => bin += String.fromCharCode(b));
+    const nm = file.name.replace(/\.gif$/i, '').slice(0, 24) || 'importada';
+    const r = await api('/api/arts', { op: 'import', name: nm, data_b64: btoa(bin), notes: 'GIF ' + file.name });
+    if (r.ok) { toast('Importada: ' + r.name + ' (' + r.frames + ' frames)'); loadArts(); } else toast(r.error || 'fallo al importar');
+    $('#artFile').value = '';
+  };
+  // exportar a GIF (para llevarlo a la app del Pad)
+  $('#artExportSel').onclick = async () => {
+    const name = $('#artName').value.trim();
+    if (!name) return toast('Escribe el nombre de la arte a exportar');
+    const r = await api('/api/arts', { op: 'export', name });
+    if (!r.ok || !r.data_b64) return toast(r.error || 'no existe esa arte');
+    const a = el('a', { href: 'data:image/gif;base64,' + r.data_b64, download: r.file });
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('Descargado ' + r.file);
   };
   const eb = $('#evoAnim'); if (eb) eb.onclick = () => cmd({ cmd: 'mode', mode: 'anim' });
   loadArts();
