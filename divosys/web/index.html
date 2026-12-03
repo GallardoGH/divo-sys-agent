@@ -133,7 +133,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
     <canvas id="miniScreen" class="led" aria-hidden="true"></canvas>
     <div class="txt">
       <div class="label" id="nowLabel">Conectando</div>
-      <div class="muted" style="font-size:13px"><span class="dot" id="connDot"></span><span id="connText">Buscando el altavoz</span></div>
+      <div class="muted" style="font-size:13px"><span class="dot" id="connDot"></span><span id="connText">Buscando el altavoz</span><wbr><span class="dot" id="dvDot"></span><span id="dvText" role="button" tabindex="0" title="Conectar con tu cuenta de la nube Divoom">Nube: sin conexion</span></div>
     </div>
   </div>
   <div class="quick">
@@ -310,7 +310,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
             <button class="btn" id="artShow">Probar en el altavoz</button>
           </div>
         </div>
-        <div class="card stack"><h3>Nube Divoom (comunidad)</h3>
+        <div class="card stack" id="dvCard"><h3>Nube Divoom (comunidad)</h3>
           <p class="muted small" style="margin:0">Busca en la galeria oficial y trae los disenos a tu biblioteca (luego editables y enviables al EVO). Ver listas no necesita cuenta; <b>descargar</b> necesita tu usuario Divoom (se guarda solo el hash del password, en local). Pixel Studio/Aseprite: exporta sus animaciones a GIF y usa Importar GIF arriba.</p>
           <div class="row" id="dvAuthRow">
             <label class="field" style="flex:1;min-width:150px">Email Divoom<input type="email" id="dvEmail" autocomplete="username"></label>
@@ -818,12 +818,35 @@ async function dvRender(items) {
     return b;
   }));
 }
+function dvChip(on) {
+  const dot = $('#dvDot'), txt = $('#dvText');
+  if (!dot) return;
+  dot.classList.toggle('on', !!on);
+  txt.textContent = on ? 'Nube: conectada' : 'Nube: sin conexion';
+  txt.style.cursor = on ? 'default' : 'pointer';
+}
+function dvGo() {
+  showTab('arts');
+  const card = $('#dvCard');
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!DV_LOGGED) { $('#dvEmail').focus(); }
+}
+let DV_LOGGED = false;
+async function dvRefreshChip() {
+  try { const st = await api('/api/divoom'); DV_LOGGED = st.logged_in; dvChip(st.logged_in); } catch (e) { dvChip(false); }
+}
 function dvCloudUI(on) {
+  DV_LOGGED = !!on;
+  dvChip(on);
   $('#dvMine').hidden = !on;
   $('#dvLogout').hidden = !on;
+  $('#dvAuthRow').hidden = !!on;
   $('#dvStatus').textContent = on ? 'Cuenta conectada (descargas disponibles)' : 'Sin cuenta: busqueda anonima OK, descargar pide conectar';
 }
 async function buildCloud() {
+  const chip = $('#dvText');
+  chip.onclick = () => { if (!DV_LOGGED) dvGo(); };
+  chip.onkeydown = (e) => { if (!DV_LOGGED && (e.key === 'Enter' || e.key === ' ')) dvGo(); };
   const st = await api('/api/divoom');
   dvCloudUI(st.logged_in);
   $('#dvConnect').onclick = async () => {
@@ -1043,6 +1066,7 @@ async function boot() {
   buildFaces(); buildText(); buildArts(); buildModes(); buildApps(); buildSchedule(); buildSettingsTab(); buildLive(); buildMonitors(); renderSettings();
   showTab(location.hash.slice(1) || 'dash');
   await refresh();
+  dvRefreshChip(); setInterval(dvRefreshChip, 30000);
   setInterval(refresh, 1000);
 }
 boot();
