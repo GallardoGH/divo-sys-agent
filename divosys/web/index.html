@@ -321,6 +321,7 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
           <div class="row">
             <label class="field">Categoria<select id="dvCat"><option>ANIMAL</option><option>CHARACTER</option><option>EMOJI</option><option>DAILY</option><option>NATURE</option><option>ICON</option><option>PATTERN</option><option>CREATIVE</option><option>FOOD</option><option>HUMAN</option><option>PLANT</option><option>SEASON</option><option>OTHERS</option></select></label>
             <button class="btn primary" id="dvSearch">Buscar en la nube</button>
+            <button class="btn" id="dvMine" hidden>Mi galeria Divoom</button>
             <span class="muted small" id="dvStatus"></span>
           </div>
           <div class="faces" id="dvGrid"></div>
@@ -801,32 +802,50 @@ function buildArts() {
   const eb = $('#evoAnim'); if (eb) eb.onclick = () => cmd({ cmd: 'mode', mode: 'anim' });
   loadArts(); buildCloud();
 }
+async function dvRender(items) {
+  $('#dvGrid').replaceChildren(...items.map((it) => {
+    const b = el('button', { class: 'face', style: 'padding:8px', title: it.raw || '', onclick: async () => {
+      b.disabled = true; b.querySelector('small').textContent = 'importando...';
+      const fr = await api('/api/divoom', { op: 'fetch', id: it.id, name: it.name });
+      b.disabled = false;
+      if (fr.ok) { b.querySelector('small').textContent = 'en tu biblioteca ✓'; toast('Importada: ' + (fr.name || it.name)); loadArts(); }
+      else { b.querySelector('small').textContent = 'fallo'; toast(fr.error || 'no se pudo descargar'); }
+    } },
+      it.thumb ? el('img', { src: it.thumb, style: 'width:96px;height:96px;image-rendering:pixelated;border-radius:6px;display:block;background:var(--panel)', alt: '' })
+               : el('div', { style: 'width:96px;height:96px;border-radius:6px;display:grid;place-items:center;background:var(--surface-2)', class: 'muted' }, '?'),
+      el('b', {}, (it.raw || it.name || '').slice(0, 22)),
+      el('small', {}, '#' + it.id + (it.frames ? ' · ' + it.frames + 'f' : ' · ?')));
+    return b;
+  }));
+}
+function dvCloudUI(on) {
+  $('#dvMine').hidden = !on;
+  $('#dvLogout').hidden = !on;
+  $('#dvStatus').textContent = on ? 'Cuenta conectada (descargas disponibles)' : 'Sin cuenta: busqueda anonima OK, descargar pide conectar';
+}
 async function buildCloud() {
   const st = await api('/api/divoom');
-  $('#dvLogout').hidden = !st.logged_in;
-  $('#dvStatus').textContent = st.logged_in ? 'Cuenta conectada (descargas disponibles)' : 'Sin cuenta: busqueda anonima OK, descargar pide conectar';
+  dvCloudUI(st.logged_in);
   $('#dvConnect').onclick = async () => {
     const email = $('#dvEmail').value.trim(), pass = $('#dvPass').value;
     if (!email || !pass) return toast('Falta email o password');
     const r = await api('/api/divoom', { op: 'auth', email, password: pass });
-    if (r.ok) { toast('Cuenta guardada (hash local)'); $('#dvPass').value = ''; $('#dvLogout').hidden = false; $('#dvStatus').textContent = 'Cuenta conectada (descargas disponibles)'; } else toast(r.error || 'fallo');
+    if (r.ok) { toast('Conectado a Divoom'); $('#dvPass').value = ''; dvCloudUI(true); } else toast(r.error || 'fallo');
   };
-  $('#dvLogout').onclick = async () => { await api('/api/divoom', { op: 'logout' }); $('#dvLogout').hidden = true; $('#dvStatus').textContent = 'Sin cuenta'; };
+  $('#dvLogout').onclick = async () => { await api('/api/divoom', { op: 'logout' }); dvCloudUI(false); $('#dvStatus').textContent = 'Sin cuenta'; };
   $('#dvSearch').onclick = async () => {
     $('#dvStatus').textContent = 'Buscando...';
     const r = await api('/api/divoom', { op: 'search', category: $('#dvCat').value, limit: 12 });
     const items = (r && r.items) || [];
     $('#dvStatus').textContent = r && r.error ? r.error : items.length + ' disenos';
-    $('#dvGrid').replaceChildren(...items.map((it) => {
-      const b = el('button', { class: 'face', style: 'padding:10px', title: it.raw || '', onclick: async () => {
-        b.disabled = true; b.querySelector('small').textContent = 'descargando...';
-        const fr = await api('/api/divoom', { op: 'fetch', id: it.id, name: it.name });
-        b.disabled = false;
-        if (fr.ok) { b.querySelector('small').textContent = 'en tu biblioteca'; toast('Importada: ' + (fr.name || it.name)); loadArts(); }
-        else { b.querySelector('small').textContent = 'fallo'; toast(fr.error || 'no se pudo descargar (pide cuenta)'); }
-      } }, el('b', {}, (it.raw || it.name || '').slice(0, 22)), el('small', {}, '#' + it.id + (it.type ? ' · tipo ' + it.type : '')));
-      return b;
-    }));
+    dvRender(items);
+  };
+  $('#dvMine').onclick = async () => {
+    $('#dvStatus').textContent = 'Leyendo tu galeria...';
+    const r = await api('/api/divoom', { op: 'mine', limit: 24 });
+    const items = (r && r.items) || [];
+    $('#dvStatus').textContent = r && r.error ? r.error : items.length + ' subidos por ti (clic = importar)';
+    dvRender(items);
   };
 }
 

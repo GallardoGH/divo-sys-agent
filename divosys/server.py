@@ -275,6 +275,8 @@ def make_server(engine, host=HOST, port=PORT, on_quit=None):
                                                               int(body.get("limit", 12)), body.get("sort", "popular")))
                     if op == "fetch":
                         return self._send(200, _cloud.fetch(str(body.get("id", "")), str(body.get("name", ""))))
+                    if op == "mine":
+                        return self._send(200, _cloud.mine(int(body.get("limit", 20))))
                     return self._send(400, {"error": "op invalida"})
                 except ValueError as e:
                     return self._send(200, {"ok": False, "error": str(e)})

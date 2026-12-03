@@ -98,6 +98,10 @@ def search(category="ANIMAL", limit=12, sort="popular"):
     return res
 
 
+def mine(limit=20):
+    return _run(["mine", "--limit", limit], timeout=150)
+
+
 def fetch(gallery_id, name=""):
     args = ["fetch", gallery_id]
     if name:
