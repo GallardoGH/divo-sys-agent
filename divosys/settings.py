@@ -43,6 +43,10 @@ def defaults():
         # fork: warm desk light driven by the daemon itself (window or always; fades in on start).
         "nightlight": {"enabled": False, "mode": "window", "start": "23:30", "end": "07:30",
                        "style": "light", "kind": 0, "color": "#FF9A3C", "brightness": 12, "fade_min": 5},
+
+        # EVO quarter-hour announcement (handled by Zero-Face-Bridge on Z3; mirrored here for the panel).
+        "quarter": {"enabled": True, "bright_day": 100, "bright_night": 45,
+                    "sequence": ["weather", "clock", "temp", "weather", "clock", "temp", "weather"]},
         "reminders": [],
         "rotation": {"items": [
             {"type": "face", "mood": "idle", "seconds": 10},

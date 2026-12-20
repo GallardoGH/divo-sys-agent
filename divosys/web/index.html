@@ -445,6 +445,24 @@ ul.tips { margin: 0; padding-left: var(--s5); } ul.tips li { margin-bottom: var(
     <!-- SCHEDULE -->
     <section id="tab-schedule" hidden>
       <h2>Horario</h2>
+      <div class="card stack">
+        <div class="row between" style="align-items:flex-start;gap:var(--s3)">
+          <div>
+            <h3 style="margin-bottom:4px">Aviso horario (cada 15 min)</h3>
+            <p class="muted" style="font-size:13px;margin:0">Lo ejecuta <span class="mono">Zero-Face-Bridge.ps1</span> en Z3 a :00/:15/:30/:45. Muestra una secuencia fija y <b>vuelve al estado anterior</b>. Se salta si hay una acción importante en curso (hablando o actividad real reciente en vigilia).</p>
+          </div>
+          <label class="switch" title="Activar/desactivar aviso de cuarto"><input type="checkbox" role="switch" data-set="quarter.enabled" aria-label="Aviso horario"><span></span></label>
+        </div>
+        <div class="row" style="margin-top:var(--s2)">
+          <label class="field">Brillo en vigilia<input type="number" min="0" max="100" data-set="quarter.bright_day" style="width:100px"></label>
+          <label class="field">Brillo de noche (suave)<input type="number" min="0" max="100" data-set="quarter.bright_night" style="width:110px"></label>
+        </div>
+        <div class="muted small" style="padding:10px 12px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px">
+          <b>Secuencia:</b> imagen del tiempo &rarr; hora &rarr; termómetro &rarr; imagen del tiempo &rarr; hora &rarr; termómetro &rarr; imagen del tiempo &rarr; <i>restaura pantalla y brillo previos</i>.
+          <div style="margin-top:6px;color:var(--muted)">Próximo paso previsto: poder elegir aquí imágenes de la app Divoom / memoria del EVO para cada hueco del aviso.</div>
+        </div>
+      </div>
+
       <div class="card stack"><h3>Recordatorios</h3>
         <p class="muted" style="font-size:13px;margin:0">A la hora fijada la pantalla parpadea con un mensaje o una cara, y luego vuelve a lo que mostraba.</p>
         <div id="remList"></div>
